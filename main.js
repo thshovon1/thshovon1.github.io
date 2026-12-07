@@ -214,7 +214,7 @@
   }
   function startScramble() { if (!reduce) setInterval(() => { ri = (ri + 1) % roles.length; scrambleTo(roles[ri]); }, 3200); }
 
-  /* ---------- Reveal + counters ---------- */
+  /* ---------- Hero reveal only (the journey is the motion) ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     e.target.classList.add('in'); $$('.count', e.target).forEach(runCount); io.unobserve(e.target);
