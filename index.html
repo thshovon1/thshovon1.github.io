@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S M Tanvir Hassan Shovon · Biomedical Image Analysis</title>
-<meta name="claude:search" content="A personal academic website for a lecturer in electrical engineering who researches medical image segmentation. Visitors read about his research projects, publications, teaching and contact details. It has a dark night-sky look with a glowing moon, falling sakura petals that react to the mouse, and Japanese kanji accents, like an anime-styled portfolio.">
+<meta name="claude:search" content="A personal academic website for a lecturer in electrical engineering who researches medical image segmentation. Visitors read about his research projects, publications, teaching and contact details. It has a dark night-sky look with a glowing moon, a red torii gate and a soft light that follows the mouse, like an anime-styled portfolio.">
 <meta name="description" content="S M Tanvir Hassan Shovon, Lecturer in EEE at AIUB. Research on lightweight, robust deep learning for medical image segmentation.">
 <meta name="theme-color" content="#070a18">
 <meta property="og:title" content="S M Tanvir Hassan Shovon">
 <meta property="og:description" content="Deep learning for medical image segmentation that stays reliable when imaging conditions change.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23070a18'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23ff8fb1' font-family='serif'>影</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23070a18'/><text x='50' y='67' font-size='50' text-anchor='middle' fill='%23ff8fb1' font-family='serif'>S</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Inter:wght@300;400;500;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
@@ -19,28 +19,28 @@
 
 <!-- Intro -->
 <div class="loader" id="loader" aria-hidden="true">
-  <div class="loader__kanji">影</div>
+  <div class="loader__kanji">S</div>
   <div class="loader__line"><span></span></div>
   <div class="loader__count"><span id="loadCount">00</span></div>
-  <div class="loader__sub">ショヴォン · 研究</div>
+  <div class="loader__sub">Shovon · Research</div>
 </div>
 
 <!-- Cursor + effects -->
 <div class="cursor" id="cursor"><span class="cursor__label" id="cursorLabel"></span></div>
 <div class="cursor-dot" id="cursorDot"></div>
-<canvas id="sakura" aria-hidden="true"></canvas>
+<div class="glow" id="glow" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="progress" id="progress"></div>
 
 <!-- Nav -->
 <header class="nav" id="nav">
-  <a href="#top" class="nav__logo" data-magnetic>影<span>Shovon</span></a>
+  <a href="#top" class="nav__logo" data-magnetic>S<span>Shovon</span></a>
   <nav class="nav__links" id="navLinks">
-    <a href="#about"><i>壱</i>About</a>
-    <a href="#research"><i>弐</i>Research</a>
-    <a href="#publications"><i>参</i>Publications</a>
-    <a href="#teaching"><i>四</i>Teaching</a>
-    <a href="#contact"><i>五</i>Contact</a>
+    <a href="#about">About</a>
+    <a href="#research">Research</a>
+    <a href="#publications">Publications</a>
+    <a href="#teaching">Teaching</a>
+    <a href="#contact">Contact</a>
   </nav>
   <a href="assets/Shovon_CV.pdf" class="nav__cv" data-magnetic target="_blank" rel="noopener">CV ↗</a>
   <button class="nav__burger" id="burger" aria-label="Menu"><span></span><span></span></button>
@@ -58,12 +58,9 @@
     <path d="M10 28 Q100 8 190 28 L186 40 Q100 22 14 40Z"/><rect x="24" y="50" width="152" height="9"/><rect x="44" y="34" width="11" height="126"/><rect x="145" y="34" width="11" height="126"/><rect x="95" y="40" width="10" height="18"/>
   </svg>
 
-  <div class="hero__vertical" aria-hidden="true">医用画像解析 · 深層学習</div>
-
   <div class="hero__content">
     <p class="hero__eyebrow reveal-up"><span class="dot"></span>Lecturer · EEE · AIUB, Dhaka</p>
-    <h1 class="hero__title" aria-label="S M Tanvir Hassan Shovon">
-      <span class="hero__small split">S M Tanvir Hassan</span>
+    <h1 class="hero__title" aria-label="Shovon">
       <span class="hero__big split">Shovon</span>
     </h1>
     <p class="hero__role">I build <span class="scramble" id="scramble">lightweight segmentation networks</span></p>
@@ -80,15 +77,14 @@
 <!-- MARQUEE -->
 <div class="marquee" aria-hidden="true">
   <div class="marquee__track">
-    <span>Medical Image Segmentation</span><b>✿</b><span>医用画像</span><b>✿</b><span>Robustness to Imaging Variability</span><b>✿</b><span>頑健性</span><b>✿</b><span>Lightweight Deep Networks</span><b>✿</b><span>軽量</span><b>✿</b><span>Multispectral Imaging</span><b>✿</b><span>多スペクトル</span><b>✿</b>
-    <span>Medical Image Segmentation</span><b>✿</b><span>医用画像</span><b>✿</b><span>Robustness to Imaging Variability</span><b>✿</b><span>頑健性</span><b>✿</b><span>Lightweight Deep Networks</span><b>✿</b><span>軽量</span><b>✿</b><span>Multispectral Imaging</span><b>✿</b><span>多スペクトル</span><b>✿</b>
+    <span>Medical Image Segmentation</span><b>✦</b><span>Robustness to Imaging Variability</span><b>✦</b><span>Lightweight Deep Networks</span><b>✦</b><span>Multispectral Imaging</span><b>✦</b>
+    <span>Medical Image Segmentation</span><b>✦</b><span>Robustness to Imaging Variability</span><b>✦</b><span>Lightweight Deep Networks</span><b>✦</b><span>Multispectral Imaging</span><b>✦</b>
   </div>
 </div>
 
 <!-- ABOUT -->
 <section class="section about" id="about">
   <div class="section__head">
-    <span class="section__kanji" aria-hidden="true">私</span>
     <p class="section__num">01 — About</p>
     <h2 class="section__title reveal-up">Models that hold up<br>when the <em>real world</em> changes.</h2>
   </div>
@@ -99,9 +95,9 @@
       <p class="about__goal">For doctoral study, I want to work on biomedical image analysis, with a focus on segmentation, enhancement, and models that remain reliable under real acquisition variability.</p>
     </div>
     <div class="about__cards">
-      <div class="stat tilt reveal-up"><span class="stat__k">修士</span><b>M.Sc. EEE</b><p>Sakarya University of Applied Sciences, Türkiye · CGPA 4.00/4.00 · Türkiye Bursları scholar</p></div>
-      <div class="stat tilt reveal-up"><span class="stat__k">学士</span><b>B.Sc. EEE</b><p>AIUB · CGPA 3.97/4.00 · Valedictorian, Summa cum laude</p></div>
-      <div class="stat tilt reveal-up"><span class="stat__k">論文</span><b><span class="count" data-to="6">0</span> published · <span class="count" data-to="3">0</span> under review</b><p>4 journal articles, 2 conference papers, 2 more accepted at IEEE ICREST 2027</p></div>
+      <div class="stat tilt reveal-up"><b>M.Sc. EEE</b><p>Sakarya University of Applied Sciences, Türkiye · CGPA 4.00/4.00 · Türkiye Bursları scholar</p></div>
+      <div class="stat tilt reveal-up"><b>B.Sc. EEE</b><p>AIUB · CGPA 3.97/4.00 · Valedictorian, Summa cum laude</p></div>
+      <div class="stat tilt reveal-up"><b><span class="count" data-to="6">0</span> published · <span class="count" data-to="3">0</span> under review</b><p>4 journal articles, 2 conference papers, 2 more accepted at IEEE ICREST 2027</p></div>
     </div>
   </div>
 </section>
@@ -109,13 +105,12 @@
 <!-- RESEARCH -->
 <section class="section research" id="research">
   <div class="section__head">
-    <span class="section__kanji" aria-hidden="true">研</span>
     <p class="section__num">02 — Research</p>
     <h2 class="section__title reveal-up">Selected <em>work</em></h2>
   </div>
 
   <article class="project tilt reveal-up" data-cursor="read">
-    <div class="project__index">壱</div>
+    <div class="project__index">01</div>
     <div class="project__body">
       <p class="project__tag">Brain MRI · BraTS 2021 · 2026 – present</p>
       <h3>Decoder-free 2.5D brain tumor segmentation</h3>
@@ -131,7 +126,7 @@
   </article>
 
   <article class="project tilt reveal-up" data-cursor="read">
-    <div class="project__index">弐</div>
+    <div class="project__index">02</div>
     <div class="project__body">
       <p class="project__tag">Glioma · External validation · 2026</p>
       <h3>Missing-sequence robustness of glioma segmentation</h3>
@@ -147,7 +142,7 @@
   </article>
 
   <article class="project tilt reveal-up" data-cursor="read">
-    <div class="project__index">参</div>
+    <div class="project__index">03</div>
     <div class="project__body">
       <p class="project__tag">Multispectral UAV · WeedsGalore · 2026</p>
       <h3>Taxonomy-factorized segmentation of maize, weeds and species</h3>
@@ -162,16 +157,15 @@
   </article>
 
   <div class="minor reveal-up">
-    <div class="minor__item tilt"><span>四</span><div><b>Illumination robustness of maize nutrient-deficiency classifiers</b><p>Research supervisor for an undergraduate team · accepted at IEEE ICREST 2027</p></div></div>
-    <div class="minor__item tilt"><span>五</span><div><b>Behavior-adaptive memory for electricity theft detection</b><p>Research supervisor · controlled evaluation on SGCC · accepted at IEEE ICREST 2027</p></div></div>
-    <div class="minor__item tilt"><span>六</span><div><b>Power electronics and energy systems</b><p>SiC vs GaN review (first author), ML energy management for microgrids, grid-forming converter control</p></div></div>
+    <div class="minor__item tilt"><span>04</span><div><b>Illumination robustness of maize nutrient-deficiency classifiers</b><p>Research supervisor for an undergraduate team · accepted at IEEE ICREST 2027</p></div></div>
+    <div class="minor__item tilt"><span>05</span><div><b>Behavior-adaptive memory for electricity theft detection</b><p>Research supervisor · controlled evaluation on SGCC · accepted at IEEE ICREST 2027</p></div></div>
+    <div class="minor__item tilt"><span>06</span><div><b>Power electronics and energy systems</b><p>SiC vs GaN review (first author), ML energy management for microgrids, grid-forming converter control</p></div></div>
   </div>
 </section>
 
 <!-- PUBLICATIONS -->
 <section class="section pubs" id="publications">
   <div class="section__head">
-    <span class="section__kanji" aria-hidden="true">論</span>
     <p class="section__num">03 — Publications</p>
     <h2 class="section__title reveal-up">Papers</h2>
     <p class="section__note reveal-up">Full record on <a href="https://orcid.org/0000-0002-4098-6068" target="_blank" rel="noopener">ORCID ↗</a></p>
@@ -201,7 +195,6 @@
 <!-- TEACHING / EXPERIENCE -->
 <section class="section teach" id="teaching">
   <div class="section__head">
-    <span class="section__kanji" aria-hidden="true">教</span>
     <p class="section__num">04 — Teaching &amp; Experience</p>
     <h2 class="section__title reveal-up">In the <em>classroom</em></h2>
   </div>
@@ -212,15 +205,14 @@
   </div>
 
   <div class="extras">
-    <div class="extra reveal-up"><h4><span>奉</span>Service</h4><ul><li>Peer reviewer, <i>Advances in Technology Innovation</i>, 2026</li><li>Reviewer, ACDSA 2027</li></ul></div>
-    <div class="extra reveal-up"><h4><span>技</span>Skills</h4><ul><li>PyTorch, CNN segmentation design, mixed-precision training</li><li>Ablation &amp; complexity benchmarking, NiBabel, OpenCV</li><li>Python, LaTeX, Git, ESP32 / ESP-NOW</li><li>PRISMA 2020 systematic review · IELTS 7.5</li></ul></div>
-    <div class="extra reveal-up"><h4><span>賞</span>Honors</h4><ul><li>Türkiye Bursları, full M.Sc. funding, 2019</li><li>Valedictorian &amp; Summa cum laude, B.Sc. EEE, AIUB</li></ul></div>
+    <div class="extra reveal-up"><h4>Service</h4><ul><li>Peer reviewer, <i>Advances in Technology Innovation</i>, 2026</li><li>Reviewer, ACDSA 2027</li></ul></div>
+    <div class="extra reveal-up"><h4>Skills</h4><ul><li>PyTorch, CNN segmentation design, mixed-precision training</li><li>Ablation &amp; complexity benchmarking, NiBabel, OpenCV</li><li>Python, LaTeX, Git, ESP32 / ESP-NOW</li><li>PRISMA 2020 systematic review · IELTS 7.5</li></ul></div>
+    <div class="extra reveal-up"><h4>Honors</h4><ul><li>Türkiye Bursları, full M.Sc. funding, 2019</li><li>Valedictorian &amp; Summa cum laude, B.Sc. EEE, AIUB</li></ul></div>
   </div>
 </section>
 
 <!-- CONTACT -->
 <section class="section contact" id="contact">
-  <div class="contact__kanji" aria-hidden="true">縁</div>
   <p class="section__num">05 — Contact</p>
   <h2 class="contact__title reveal-up">Let's work on<br><em>something reliable.</em></h2>
   <a class="contact__mail" href="mailto:thshovon@aiub.edu" data-magnetic data-cursor="email">thshovon@aiub.edu</a>
@@ -234,8 +226,8 @@
 </main>
 
 <footer class="footer">
-  <span>© 2026 S M Tanvir Hassan Shovon</span>
-  <span class="footer__jp">ダッカより · from Dhaka</span>
+  <span>© 2026 Shovon</span>
+  <span>Dhaka, Bangladesh</span>
   <a href="#top" data-magnetic>Back to top ↑</a>
 </footer>
 

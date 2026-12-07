@@ -91,7 +91,7 @@
 
   /* ---------- Scramble roles ---------- */
   const roles = ['lightweight segmentation networks', 'models robust to missing MRI', 'tools for brain tumor imaging', 'multispectral vision for farms', 'things that are a little unique'];
-  const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン影研究';
+  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+<>/';
   const scr = $('#scramble');
   let ri = 0;
   function scrambleTo(text) {
@@ -157,7 +157,7 @@
 
   /* ---------- Main loop: cursor, parallax, scroll ---------- */
   const depthEls = $$('[data-depth]');
-  const kanjis = $$('.section__kanji');
+  const glow = $('#glow'); let gx = mouse.x, gy = mouse.y;
   let sy = scrollY;
   addEventListener('scroll', () => { sy = scrollY; }, { passive: true });
   let px = 0, py = 0;
@@ -171,10 +171,8 @@
         el.style.transform = `translate3d(${-px * d * 900}px,${-py * d * 500 + sy * d * 4}px,0)`;
       });
     }
-    if (!reduce) kanjis.forEach(k => {
-      const r = k.parentElement.getBoundingClientRect();
-      k.style.transform = `translateY(${(r.top - innerHeight / 2) * -0.15}px)`;
-    });
+    gx = lerp(gx, mouse.x, 0.08); gy = lerp(gy, mouse.y, 0.08);
+    glow.style.transform = `translate(${gx}px,${gy}px)`;
     const max = document.documentElement.scrollHeight - innerHeight;
     prog.style.transform = `scaleX(${max > 0 ? sy / max : 0})`;
     nav.classList.toggle('is-scrolled', sy > 40);
@@ -185,68 +183,9 @@
   }
   requestAnimationFrame(loop);
 
-  /* ---------- Sakura canvas ---------- */
-  const cv = $('#sakura'), ctx = cv.getContext('2d');
-  let W, H, dpr, petals = [];
-  const N = reduce ? 0 : (innerWidth < 700 ? 22 : 55);
-  function resize() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
-  }
-  resize(); addEventListener('resize', resize);
-  function Petal(burst, x, y) {
-    this.x = burst ? x * dpr : Math.random() * W;
-    this.y = burst ? y * dpr : Math.random() * -H;
-    this.s = (Math.random() * 7 + 6) * dpr;
-    this.vx = burst ? (Math.random() - 0.5) * 8 * dpr : (Math.random() * 0.6 + 0.2) * dpr;
-    this.vy = burst ? (Math.random() - 0.9) * 6 * dpr : (Math.random() * 0.8 + 0.6) * dpr;
-    this.r = Math.random() * Math.PI * 2; this.vr = (Math.random() - 0.5) * 0.04;
-    this.flip = Math.random(); this.vf = Math.random() * 0.03 + 0.01;
-    this.o = Math.random() * 0.45 + 0.45; this.burst = burst; this.life = 1;
-    this.hue = Math.random() < 0.15 ? '255,207,122' : (Math.random() < 0.5 ? '255,143,177' : '255,194,212');
-  }
-  for (let i = 0; i < N; i++) petals.push(new Petal());
-  function drawPetal(p) {
-    ctx.save();
-    ctx.translate(p.x, p.y); ctx.rotate(p.r);
-    ctx.scale(1, Math.abs(Math.sin(p.flip)) * 0.8 + 0.2);
-    ctx.globalAlpha = p.o * p.life;
-    ctx.fillStyle = `rgba(${p.hue},1)`;
-    ctx.beginPath();
-    ctx.moveTo(0, -p.s);
-    ctx.bezierCurveTo(p.s * 0.9, -p.s * 0.7, p.s * 0.7, p.s * 0.6, 0, p.s);
-    ctx.bezierCurveTo(-p.s * 0.7, p.s * 0.6, -p.s * 0.9, -p.s * 0.7, 0, -p.s);
-    ctx.fill();
-    ctx.restore();
-  }
-  let running = true;
-  document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) requestAnimationFrame(draw); });
-  function draw() {
-    if (!running) return;
-    ctx.clearRect(0, 0, W, H);
-    const mx = mouse.x * dpr, my = mouse.y * dpr, R = 140 * dpr;
-    for (let i = petals.length - 1; i >= 0; i--) {
-      const p = petals[i];
-      const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy);
-      if (fine && d < R && d > 0) { const f = (1 - d / R) * 2.2; p.vx += dx / d * f; p.vy += dy / d * f; }
-      p.vx = lerp(p.vx, p.burst ? 0 : 0.5 * dpr, 0.02);
-      p.vy = lerp(p.vy, (p.burst ? 1.4 : 1) * dpr, 0.02);
-      p.x += p.vx + Math.sin(p.flip * 2) * 0.4 * dpr; p.y += p.vy;
-      p.r += p.vr; p.flip += p.vf;
-      if (p.burst) { p.life -= 0.006; if (p.life <= 0) { petals.splice(i, 1); continue; } }
-      else if (p.y > H + 20 || p.x > W + 20) { p.x = Math.random() * W - W * 0.2; p.y = -20; }
-      drawPetal(p);
-    }
-    requestAnimationFrame(draw);
-  }
-  if (N) requestAnimationFrame(draw);
-
-  /* click / tap = petal burst + ripple */
+  /* ---------- Touch ripple ---------- */
   addEventListener('pointerdown', e => {
     if (reduce) return;
-    for (let i = 0; i < 12; i++) petals.push(new Petal(true, e.clientX, e.clientY));
-    if (petals.length > 260) petals.splice(N, petals.length - 260);
-    if (!N) requestAnimationFrame(draw);
     const r = document.createElement('div');
     r.className = 'ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
     document.body.appendChild(r); setTimeout(() => r.remove(), 800);
