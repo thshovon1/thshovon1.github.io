@@ -164,102 +164,148 @@
     });
   }), { threshold: .25 }).observe(rtable);
 
-  /* ---------- 6 · the battle at dusk: noise robots vs signal heroes ---------- */
+  /* ---------- 6 · the battle at dusk: a stickman fight with real effects ---------- */
   {
-    if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
-    const cv = $('#battle'), g = cv.getContext('2d'), end = $('#battleEnd'), replay = $('#replay');
-    const HC = ['#ff8fb1', '#ffcf7a', '#7df9ff'], PC = ['#ff8fb1', '#ffcf7a', '#7df9ff', '#ece8f6'];
-    const HX = [.15, .23, .31], RX = [.5, .58, .66, .74], BX = .86, GX = [.43, .5, .57];
-    const KILL = [2.5, 3.3, 4.1, 4.9], WHO = [0, 1, 2, 0], BEAM0 = 5.8, BOSS = 6.6, GATHER = 7.1, CAPTION = 8, DONE = 9.6;
-    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    const lerp = (a, b, k) => a + (b - a) * k;
-    let W = 0, H = 0, G = 0, S = 40, bdpr = 1, t = 0, last = 0, running = false, started = false, parts = [], killed = new Set();
-    function size() {
-      const r = cv.getBoundingClientRect(); bdpr = Math.min(devicePixelRatio || 1, 1.5);
-      W = r.width; H = r.height; cv.width = Math.round(W * bdpr); cv.height = Math.round(H * bdpr);
-      G = H * .61; S = clamp(H * .17, 28, 64);
-      if (!running) draw(started ? t : DONE);
+    const cv = $('#battle'), g = cv.getContext('2d'), end = $('#battleEnd'), replay = $('#replay'), scene = $('.scene');
+    const PINK = '#ff8fb1', GOLD = '#ffcf7a', CYAN = '#7df9ff', WHITE = '#fff5f8', STEEL = '#8190d6';
+    const P = { // absolute limb angles: 0 = straight down, +PI/2 = forward, PI = up
+      idle: [.1, [.5, 2.2], [-.1, 1.9], [.35, .05], [-.3, -.2]], run1: [.45, [1.3, 2.4], [-1, -.3], [1.2, .1], [-.7, -1.6]], run2: [.45, [-1, -.3], [1.3, 2.4], [-.7, -1.6], [1.2, .1]],
+      jump: [.15, [2.2, 2.8], [1.6, 2.4], [1.5, -.2], [.9, -.6]], land: [.6, [.1, .1], [-1.5, -1.5], [1.5, .1], [-.5, -1.6]], crouch: [.5, [.9, 2], [-.3, .9], [1.3, .1], [-.3, -1.3]],
+      punch: [.35, [1.57, 1.57], [-.6, 2.4], [.7, .2], [-.5, -.2]], uppercut: [-.15, [2.6, 3], [-.4, 2], [.4, .1], [-.5, -.3]], kick: [-.55, [.8, 2.2], [-1.3, -.8], [1.75, 1.75], [-.15, -.1]],
+      airkick: [-.35, [-1.2, -.6], [1.2, 2.6], [1.95, 1.95], [.6, -.9]], divekick: [.75, [-2.4, -2.4], [-2, -1.6], [.85, .85], [-.3, -1.8]], charge: [.1, [1.2, 1.6], [1, 1.5], [.55, .1], [-.55, -.2]],
+      release: [.3, [1.6, 1.6], [1.5, 1.5], [.7, .1], [-.6, -.2]], flamefist: [.9, [.6, .6], [-2.6, -2.6], [-.6, -1.4], [-.2, -.9]], victory: [0, [2.9, 3], [-.4, 1.6], [.25, .05], [-.25, -.05]],
+      rIdle: [.05, [.25, .6], [-.2, .4], [.2, 0], [-.2, 0]], rShoot: [.1, [1.57, 1.57], [-.2, .3], [.4, .1], [-.3, -.1]], rHit: [-.6, [-1.4, -1.9], [-2.3, -2.6], [.7, .3], [-.3, -.4]], stomp: [-.2, [1.2, 2], [-1.2, -.6], [1.6, .2], [-.1, 0]]
+    };
+    // keyframes: [time, x (share of width), y (figure heights above ground), pose, face, spin]
+    const A = [[0, -.1, 0, 'run'], [.55, .12, 2.4, 'jump'], [1, .25, 0, 'land'], [1.4, .25, 0, 'idle'], [2.35, .25, 0, 'idle'], [2.6, .53, 0, 'run'], [2.7, .53, 0, 'punch'], [2.95, .54, 0, 'uppercut'], [3.1, .55, .4, 'jump'], [3.3, .58, 2, 'airkick'], [3.55, .56, .8, 'jump'], [3.75, .5, 0, 'land'], [4, .47, 0, 'idle'], [4.35, .47, 0, 'idle'], [4.45, .48, .2, 'kick'], [4.7, .47, 0, 'idle'], [5.5, .46, 0, 'idle'], [5.65, .46, 1.6, 'jump'], [5.85, .46, 0, 'land'], [6.2, .46, 0, 'idle'], [6.3, .5, 0, 'crouch'], [6.65, .68, 4, 'jump'], [6.9, .8, 2.5, 'flamefist'], [7.05, .85, .6, 'flamefist'], [7.4, .7, 1.2, 'jump'], [7.8, .56, 0, 'land'], [8.2, .55, 0, 'victory']];
+    const B = [[0, -.1, 0, 'run'], [1.2, .18, 0, 'run'], [1.4, .18, 0, 'idle'], [2.9, .18, 0, 'idle'], [3.05, .2, 0, 'crouch'], [3.3, .38, 2.6, 'jump'], [3.55, .6, 1, 'divekick'], [3.62, .64, 0, 'divekick'], [3.9, .58, 0, 'idle'], [4.3, .4, 0, 'run', -1], [4.5, .38, 0, 'idle'], [5.6, .38, 0, 'idle'], [5.77, .38, 1.6, 'jump'], [5.95, .38, 0, 'land'], [6.1, .38, 0, 'charge'], [6.8, .38, 0, 'release'], [7.3, .38, 0, 'release'], [7.6, .42, 0, 'idle'], [8.2, .44, 0, 'victory']];
+    const R1 = [[1, .55, 6, 'rHit', -1], [1.3, .55, 0, 'rIdle', -1], [2.68, .55, 0, 'rIdle', -1], [2.72, .57, 0, 'rHit', -1], [2.95, .57, 0, 'rHit', -1], [3.3, .6, 2, 'rHit', -1, 4], [3.36, .6, 2, 'rHit', -1, 5], [3.7, .7, 0, 'rHit', -1, 9]];
+    const R2 = [[1.2, .65, 6, 'rHit', -1], [1.5, .65, 0, 'rIdle', -1], [2.8, .65, 0, 'rShoot', -1], [3.2, .65, 0, 'rShoot', -1], [3.55, .65, 0, 'rIdle', -1], [3.62, .65, 0, 'rHit', -1]];
+    const R3 = [[1.4, .76, 6, 'rHit', -1], [1.7, .76, 0, 'rIdle', -1], [4, .76, 0, 'rIdle', -1], [4.4, .5, 0, 'run', -1], [4.45, .5, 0, 'rHit', -1], [4.65, .66, 1.6, 'rHit', -1, 4], [4.85, .84, .8, 'rHit', -1, 8]];
+    const BO = [[1.9, .88, 7, 'rHit', -1], [2.2, .88, 0, 'rIdle', -1], [4.85, .88, 0, 'rIdle', -1], [4.9, .9, 0, 'rHit', -1], [5.05, .88, 0, 'stomp', -1], [5.25, .88, 0, 'rIdle', -1], [7.15, .88, 0, 'rIdle', -1]];
+    const FIG = [{ k: A, hero: PINK }, { k: B, hero: CYAN }, { k: R1, die: 3.7 }, { k: R2, die: 3.65 }, { k: R3, die: 4.85 }, { k: BO, die: 7.15, sc: 1.7 }];
+    const EV = [[1, 'land', .25, 0, 1.2], [1.3, 'land', .55, 0, .6], [1.5, 'land', .65, 0, .6], [1.7, 'land', .76, 0, .6], [2.2, 'land', .88, 0, 2.2], [2.7, 'hit', .55, .6], [2.95, 'hit', .555, .7], [3.1, 'hit', .2, .1], [3.35, 'hit', .6, 2],
+      [3.62, 'hit', .64, .3], [3.65, 'boom', .65, 0, 1], [3.7, 'boom', .7, 0, 1], [3.75, 'land', .5, 0, .7], [4.45, 'hit', .5, .6], [4.85, 'boom', .84, .8, .8], [5.25, 'wave', .85], [5.85, 'land', .46, 0, .5], [5.95, 'land', .38, 0, .5],
+      [7.15, 'boom', .88, 1, 2.6], [7.8, 'land', .56, 0, .6]];
+    const CAPTION = 8.8, DONE = 10.4;
+    const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, lerp = (a, b, k) => a + (b - a) * k;
+    let W = 0, H = 0, G = 0, S = 40, bdpr = 1, t = 0, last = 0, running = false, started = false, evi = 0, slow = 0, shake = 0, flash = 0, flx = 0, fly = 0, flr = 1;
+    let parts = [], rings = [], cracks = [], waves = [];
+    const MAXP = coarse ? 260 : 520;
+    function size() { const r = cv.getBoundingClientRect(); bdpr = Math.min(devicePixelRatio || 1, 1.5); W = r.width; H = r.height; cv.width = Math.round(W * bdpr); cv.height = Math.round(H * bdpr); G = H * .61; S = clamp(H * .2, 30, 78); if (!running) render(started ? t : DONE); }
+    const X = x => x * W, Y = y => G - y * S;
+    function sample(k, tt) {
+      if (tt <= k[0][0]) return { x: k[0][1], y: k[0][2], p: P[k[0][3] === 'run' ? 'run1' : k[0][3]], f: k[0][4] || 1, r: k[0][5] || 0, vx: 0, name: k[0][3] };
+      for (let i = 0; i < k.length - 1; i++) { const a = k[i], b = k[i + 1]; if (tt > b[0]) continue;
+        const q = (tt - a[0]) / (b[0] - a[0]), e = ease(q), name = b[3];
+        let pa = P[a[3] === 'run' ? (Math.sin(tt * 18) > 0 ? 'run1' : 'run2') : a[3]], pb = P[name === 'run' ? (Math.sin(tt * 18) > 0 ? 'run1' : 'run2') : name];
+        const pk = clamp((tt - a[0]) / .1), pose = mix(pa, pb, name === 'run' ? 1 : pk);
+        return { x: lerp(a[1], b[1], e), y: lerp(a[2], b[2], b[2] > a[2] ? Math.sin(q * Math.PI / 2) : e), p: pose, f: b[4] || 1, r: lerp(a[5] || 0, b[5] || 0, e), vx: (b[1] - a[1]) / (b[0] - a[0]), name }; }
+      const z = k[k.length - 1]; return { x: z[1], y: z[2], p: P[z[3]], f: z[4] || 1, r: z[5] || 0, vx: 0, name: z[3] };
     }
-    function heroX(i, tt) {
-      let x = lerp(-.08, HX[i], ease(clamp(tt / 1.6))), y = 0, face = 1, strike = 0;
-      KILL.forEach((k, n) => { if (WHO[n] !== i) return; const tx = RX[n] - .035;
-        if (tt > k - .45 && tt <= k - .1) { const q = ease((tt - k + .45) / .35); x = lerp(HX[i], tx, q); y = -Math.sin(Math.PI * q) * .55; }
-        else if (tt > k - .1 && tt <= k + .12) { x = tx; strike = (tt - k + .1) / .22; }
-        else if (tt > k + .12 && tt <= k + .6) { const q = ease((tt - k - .12) / .48); x = lerp(tx, HX[i], q); y = -Math.sin(Math.PI * q) * .35; face = -1; } });
-      if (tt > GATHER) { const q = ease(clamp((tt - GATHER) / 1)); x = lerp(HX[i], .5 + (i - 1) * Math.max(GX[2] - GX[1], S * 1.5 / W), q); if (q < 1) y = -Math.sin(Math.PI * q) * .2; }
-      return { x: x * W, y: y * S, face, strike, moving: tt < 1.6 || y !== 0 };
+    function mix(a, b, k) { if (k >= 1) return b; const m = (u, v) => [lerp(u[0], v[0], k), lerp(u[1], v[1], k)]; return [lerp(a[0], b[0], k), m(a[1], b[1]), m(a[2], b[2]), m(a[3], b[3]), m(a[4], b[4])]; }
+    const dir = a => [Math.sin(a), Math.cos(a)];
+    function skeleton(p, s) {
+      const L = { t: .34 * s, u: .17 * s, f: .16 * s, th: .21 * s, sh: .21 * s, hr: .075 * s }, hip = [0, 0];
+      const neck = [Math.sin(p[0]) * L.t, -Math.cos(p[0]) * L.t], head = [neck[0] + Math.sin(p[0]) * L.hr * 1.4, neck[1] - Math.cos(p[0]) * L.hr * 1.4];
+      const limb = (o, ang, l1, l2) => { const d1 = dir(ang[0]), j = [o[0] + d1[0] * l1, o[1] + d1[1] * l1], d2 = dir(ang[1]); return [o, j, [j[0] + d2[0] * l2, j[1] + d2[1] * l2]]; };
+      const aF = limb(neck, p[1], L.u, L.f), aB = limb(neck, p[2], L.u, L.f), lF = limb(hip, p[3], L.th, L.sh), lB = limb(hip, p[4], L.th, L.sh);
+      return { neck, head, aF, aB, lF, lB, hr: L.hr, low: Math.max(lF[2][1], lB[2][1], lF[1][1], lB[1][1]) };
     }
-    function robotX(i, tt) { return lerp(1.08, RX[i], ease(clamp((tt - .2) / 1.8))) * W; }
-    function bossX(tt) { return lerp(1.16, BX, ease(clamp((tt - .8) / 2.4))) * W; }
-    function burst(x, y, n, sc) {
-      for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = (.4 + Math.random()) * S * 3 * sc;
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - S * 2.2 * sc, s: (2 + Math.random() * 3) * sc, c: PC[k % 4], life: 1 }); }
-    }
-    function robot(x, sc, walk, flash) {
-      const w = S * .5 * sc, leg = S * .28 * sc, body = S * .42 * sc, head = S * .22 * sc, top = G - leg - body - head, sw = Math.sin(walk) * leg * .25;
-      g.fillStyle = flash ? '#ece8f6' : '#1a2045'; g.strokeStyle = 'rgba(125,249,255,.6)'; g.lineWidth = 1.5;
-      g.fillRect(x - w * .32, G - leg + sw, w * .2, leg - sw); g.fillRect(x + w * .1, G - leg - sw, w * .2, leg + sw);
-      g.beginPath(); g.roundRect(x - w / 2, G - leg - body, w, body, 4 * sc); g.fill(); g.stroke();
-      g.beginPath(); g.roundRect(x - w * .36, top, w * .72, head, 3 * sc); g.fill(); g.stroke();
-      g.fillRect(x - w * .85, G - leg - body * .7, w * .4, body * .18);
-      g.beginPath(); g.moveTo(x, top); g.lineTo(x, top - head * .6); g.stroke();
-      g.fillStyle = '#7df9ff'; g.beginPath(); g.arc(x, top - head * .7, 2 * sc, 0, 7); g.fill();
-      g.shadowColor = '#7df9ff'; g.shadowBlur = 8; g.fillRect(x - w * .28, top + head * .35, w * .3, head * .22); g.shadowBlur = 0;
-      return { ex: x - w * .85, ey: G - leg - body * .62 };
-    }
-    function drawHero(h, i, tt) {
-      const x = h.x, base = G + h.y, c = HC[i], st = Math.sin(tt * 14 + i) * (h.moving ? 1 : .15);
-      g.save(); g.translate(x, base); g.scale(h.face, 1);
-      const hip = S * .42, sh = S * .78;
-      g.fillStyle = c; g.globalAlpha = .85; g.beginPath(); g.moveTo(-S * .1, -sh);
-      g.quadraticCurveTo(-S * .5, -S * .5 + st * 4, -S * .62 - Math.abs(st) * 6, -S * .12 + st * 3); g.lineTo(-S * .12, -hip); g.closePath(); g.fill(); g.globalAlpha = 1;
-      g.strokeStyle = '#fff5f8'; g.lineCap = 'round'; g.lineWidth = S * .1;
-      g.beginPath(); g.moveTo(0, -hip); g.lineTo(st * S * .18, 0); g.moveTo(0, -hip); g.lineTo(-st * S * .18, 0); g.stroke();
-      g.shadowColor = c; g.shadowBlur = 14; g.fillStyle = '#fff5f8';
-      g.beginPath(); g.moveTo(-S * .14, -sh); g.lineTo(S * .14, -sh); g.lineTo(S * .09, -hip); g.lineTo(-S * .09, -hip); g.closePath(); g.fill();
-      g.beginPath(); g.arc(0, -sh - S * .13, S * .12, 0, 7); g.fill();
-      const victory = tt > GATHER + .9, arm = h.strike > 0 ? -.2 : (victory ? -1.9 : .5);
-      g.beginPath(); g.moveTo(0, -sh + S * .05); g.lineTo(Math.cos(arm) * S * .32, -sh + S * .05 + Math.sin(arm) * S * .32); g.lineWidth = S * .08; g.stroke();
-      g.shadowBlur = 0;
-      if (h.strike > 0 && h.strike < 1) { g.strokeStyle = c; g.globalAlpha = 1 - h.strike; g.lineWidth = 3; g.beginPath(); g.arc(S * .2, -sh * .7, S * .55, -1.4 + h.strike * 1.5, .2 + h.strike * 1.5); g.stroke(); g.globalAlpha = 1; }
+    function figure(st, s, col, robot, alpha, glow) {
+      const sk = skeleton(st.p, s), ox = X(st.x), oy = Y(st.y) - sk.low;
+      g.save(); g.translate(ox, oy); if (st.r) { g.translate(0, -s * .2); g.rotate(st.r * st.f); g.translate(0, s * .2); } g.scale(st.f, 1);
+      g.globalAlpha = alpha; g.lineCap = 'round'; g.lineJoin = 'round';
+      if (robot) { g.strokeStyle = '#0b0f2a'; g.lineWidth = s * .11; g.beginPath(); [sk.aB, sk.lB, sk.lF, sk.aF].forEach(l => { g.moveTo(l[0][0], l[0][1]); g.lineTo(l[1][0], l[1][1]); g.lineTo(l[2][0], l[2][1]); }); g.moveTo(0, 0); g.lineTo(sk.neck[0], sk.neck[1]); g.stroke(); }
+      g.strokeStyle = robot ? STEEL : WHITE; g.lineWidth = s * (robot ? .065 : .055);
+      if (glow) { g.shadowColor = col; g.shadowBlur = 14; }
+      g.beginPath(); [sk.aB, sk.lB, sk.lF, sk.aF].forEach(l => { g.moveTo(l[0][0], l[0][1]); g.lineTo(l[1][0], l[1][1]); g.lineTo(l[2][0], l[2][1]); }); g.moveTo(0, 0); g.lineTo(sk.neck[0], sk.neck[1]); g.stroke();
+      if (robot) { g.fillStyle = '#3a4590'; g.fillRect(sk.head[0] - sk.hr * 1.2, sk.head[1] - sk.hr * 1.1, sk.hr * 2.4, sk.hr * 2.2); g.strokeStyle = 'rgba(125,249,255,.7)'; g.lineWidth = 1.5; g.strokeRect(sk.head[0] - sk.hr * 1.2, sk.head[1] - sk.hr * 1.1, sk.hr * 2.4, sk.hr * 2.2);
+        g.shadowColor = CYAN; g.shadowBlur = 8; g.fillStyle = CYAN; g.fillRect(sk.head[0] - sk.hr * .2, sk.head[1] - sk.hr * .35, sk.hr * 1.3, sk.hr * .45); }
+      else { g.fillStyle = WHITE; g.beginPath(); g.arc(sk.head[0], sk.head[1], sk.hr, 0, 7); g.fill(); g.strokeStyle = col; g.lineWidth = s * .03; g.beginPath(); g.moveTo(sk.head[0] - sk.hr, sk.head[1] - sk.hr * .2); g.lineTo(sk.head[0] - sk.hr * 2.4, sk.head[1] + Math.sin(t * 20) * sk.hr * .6); g.stroke(); }
       g.restore();
-      return { hx: x + h.face * S * .3, hy: base - sh };
+      const hand = sk.aF[2], fx = ox + (Math.cos(st.r * st.f) * hand[0] - Math.sin(st.r * st.f) * hand[1]) * st.f, fy = oy + Math.sin(st.r * st.f) * hand[0] * st.f + Math.cos(st.r * st.f) * hand[1];
+      return { hx: st.r ? ox + hand[0] * st.f : ox + hand[0] * st.f, hy: oy + hand[1], cx: ox, cy: oy - s * .2, fx, fy };
     }
-    function draw(tt) {
-      g.setTransform(bdpr, 0, 0, bdpr, 0, 0); g.clearRect(0, 0, W, H);
-      const hs = [0, 1, 2].map(i => heroX(i, tt));
-      RX.forEach((_, i) => {
-        if (tt >= KILL[i]) { if (running && !killed.has(i)) { killed.add(i); burst(robotX(i, tt), G - S * .5, 36, 1); } return; }
-        const x = robotX(i, tt), flash = tt > KILL[i] - .1, e = robot(x, 1, tt * 9 + i, flash);
-        const ph = (tt - 2 - i * .37) % 1.1;
-        if (tt > 2 && ph > 0 && ph < .16) { const tg = hs[(i + 1) % 3]; g.strokeStyle = 'rgba(125,249,255,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(e.ex, e.ey); g.lineTo(tg.x + S * .2, G + tg.y - S * .6); g.stroke();
-          g.fillStyle = '#fff'; g.beginPath(); g.arc(tg.x + S * .2, G + tg.y - S * .6, 3 + Math.random() * 3, 0, 7); g.fill(); }
-      });
-      if (tt < BOSS) { const bx = bossX(tt), e = robot(bx, 1.7, tt * 6, tt > BEAM0 && Math.sin(tt * 60) > .3);
-        if (tt > 3 && tt < BEAM0 && ((tt * 1.3) % 1) < .12) { const tg = hs[1]; g.strokeStyle = 'rgba(125,249,255,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(e.ex, e.ey); g.lineTo(tg.x + S * .2, G + tg.y - S * .6); g.stroke(); } }
-      else if (running && !killed.has('boss')) { killed.add('boss'); burst(bossX(tt), G - S * .9, 110, 1.4); }
-      const hands = hs.map((h, i) => drawHero(h, i, tt));
-      if (tt > BEAM0 && tt < BOSS) { const bx = bossX(tt), by = G - S * .95;
-        hands.forEach((p, i) => { g.strokeStyle = HC[i]; g.shadowColor = HC[i]; g.shadowBlur = 12; g.lineWidth = 3 + Math.sin(tt * 40 + i) * 1.2; g.beginPath(); g.moveTo(p.hx, p.hy); g.lineTo(bx, by); g.stroke(); });
-        g.shadowBlur = 0; }
-      for (let k = parts.length - 1; k >= 0; k--) { const p = parts[k];
-        g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.c; g.fillRect(p.x, p.y, p.s, p.s); }
+    /* effects */
+    const add = p => { if (parts.length < MAXP) parts.push(p); };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function sparks(x, y, n, col) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(2, 7) * S; add({ k: 0, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(.2, .45), m: .45, c: col || (i % 2 ? GOLD : WHITE) }); } }
+    function fire(x, y, n, sz) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(.3, 2.4) * S * sz; add({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - S * sz * .6, l: rnd(.5, 1), m: 1, r: rnd(.06, .16) * S * sz }); } }
+    function smoke(x, y, n, sz) { for (let i = 0; i < n; i++) add({ k: 2, x: x + rnd(-1, 1) * S * .4 * sz, y: y + rnd(-1, .3) * S * .3 * sz, vx: rnd(-.6, .6) * S, vy: -rnd(.2, .9) * S, l: rnd(1.1, 1.9), m: 1.9, r: rnd(.15, .3) * S * sz }); }
+    function debris(x, y, n, sz) { for (let i = 0; i < n; i++) add({ k: 3, x, y, vx: rnd(-3, 3) * S * sz, vy: -rnd(2, 6) * S * sz, l: rnd(.8, 1.4), m: 1.4, r: rnd(.03, .07) * S * sz }); }
+    function dust(x, y, n, sz) { for (let i = 0; i < n; i++) { const d = i % 2 ? 1 : -1; add({ k: 4, x, y: y - rnd(0, .1) * S, vx: d * rnd(1, 4) * S * sz, vy: -rnd(0, .6) * S, l: rnd(.5, .9), m: .9, r: rnd(.08, .18) * S * sz }); } }
+    function pixels(x, y, n) { const C = [PINK, GOLD, CYAN]; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(1.5, 5) * S; add({ k: 5, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - S * 2, l: rnd(.8, 1.3), m: 1.3, r: rnd(.03, .06) * S, c: C[i % 3] }); } }
+    function ring(x, y, max, col, squash) { rings.push({ x, y, r: 0, max: max * S, l: 1, c: col || 'rgba(255,255,255,', q: squash || .35 }); }
+    function crack(x, sz) { for (let n = 0; n < 2 + sz * 2; n++) { const d = n % 2 ? 1 : -1, pts = [[x, G]]; let cx = x, cy = G; for (let i = 0; i < 6; i++) { cx += d * rnd(.15, .4) * S * sz; cy = G + rnd(-.04, .1) * S; pts.push([cx, cy]); } cracks.push({ pts, l: 2.4 }); } }
+    function event(e) {
+      const [, type, ex, ey, sz = 1] = e, x = X(ex), y = Y(ey);
+      if (type === 'land') { dust(x, G, 10 * sz, sz); ring(x, G, 1.2 * sz, 'rgba(236,232,246,', .22); shake = Math.max(shake, .12 * sz); if (sz > 1) { crack(x, sz); debris(x, G, 10 * sz, sz * .6); } }
+      if (type === 'hit') { sparks(x, y, 16, null); ring(x, y, .7, 'rgba(255,255,255,', 1); if (flash < .25) { flash = .25; flx = x; fly = y; flr = 2.2; } slow = .07; shake = Math.max(shake, .14); }
+      if (type === 'boom') { fire(x, y, 26 * sz, sz); smoke(x, y, 10 * sz, sz); debris(x, G, 12 * sz, sz); sparks(x, y, 14 * sz, GOLD); pixels(x, y, 24 * sz); ring(x, y, 2 * sz, 'rgba(255,207,122,', .5); ring(x, y, 3 * sz, 'rgba(255,255,255,', .3); if (ey < .5) crack(x, sz); flash = Math.min(.9, .35 * sz); flx = x; fly = y; flr = 3 + sz * 2.5; shake = Math.max(shake, .3 * sz); slow = sz > 2 ? .18 : .05; }
+      if (type === 'wave') { waves.push({ x, v: -W * .9, l: 1.4 }); crack(x, 1.6); shake = Math.max(shake, .35); }
+    }
+    function stepFx(dt) {
+      for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; }
+        if (p.k === 1) { p.vx *= .92; p.vy = p.vy * .92 - S * 2.5 * dt; } else if (p.k === 2) { p.vx *= .97; p.vy *= .98; p.r += S * .25 * dt; }
+        else if (p.k === 4) { p.vx *= .9; p.r += S * .4 * dt; } else { p.vy += S * 14 * dt; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if ((p.k === 3 || p.k === 5) && p.y > G) { p.y = G; p.vy *= -.35; p.vx *= .6; } }
+      rings.forEach(r => { r.l -= dt * 1.8; r.r += (r.max - r.r) * Math.min(1, dt * 9); }); rings = rings.filter(r => r.l > 0);
+      cracks.forEach(c => c.l -= dt); cracks = cracks.filter(c => c.l > 0);
+      waves.forEach(w => { w.x += w.v * dt; w.l -= dt; dust(w.x, G, 2, .8); if (Math.random() < .5) debris(w.x, G, 1, .5); }); waves = waves.filter(w => w.l > 0 && w.x > -50);
+      shake = Math.max(0, shake - dt * 1.4); flash = Math.max(0, flash - dt * 2.5);
+    }
+    function drawFx() {
+      cracks.forEach(c => { g.globalAlpha = Math.min(1, c.l); g.strokeStyle = '#0d0820'; g.lineWidth = 2.5; g.beginPath(); c.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.strokeStyle = 'rgba(255,170,120,.5)'; g.lineWidth = 1; g.stroke(); });
       g.globalAlpha = 1;
+      for (const p of parts) if (p.k === 2 || p.k === 4) { g.globalAlpha = (p.l / p.m) * (p.k === 2 ? .5 : .45); g.fillStyle = p.k === 2 ? '#3b2d55' : '#cdb6dd'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+      for (const p of parts) if (p.k === 3 || p.k === 5) { g.globalAlpha = Math.min(1, p.l / p.m * 1.5); g.fillStyle = p.k === 3 ? '#1b1236' : p.c; g.fillRect(p.x, p.y, p.r * 2, p.r * 2); }
+      g.globalCompositeOperation = 'lighter';
+      for (const p of parts) if (p.k === 1) { const k = p.l / p.m; g.globalAlpha = k; g.fillStyle = k > .7 ? '#fff1c2' : k > .4 ? '#ffb347' : '#ff5a3c'; g.beginPath(); g.arc(p.x, p.y, p.r * (1.4 - k * .6), 0, 7); g.fill(); }
+      for (const p of parts) if (p.k === 0) { g.globalAlpha = p.l / p.m; g.strokeStyle = p.c; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .025, p.y - p.vy * .025); g.stroke(); }
+      rings.forEach(r => { g.globalAlpha = 1; g.strokeStyle = r.c + (r.l * .8).toFixed(2) + ')'; g.lineWidth = 3 * r.l + .5; g.beginPath(); g.ellipse(r.x, r.y, r.r, r.r * r.q, 0, 0, 7); g.stroke(); });
+      waves.forEach(w => { g.globalAlpha = Math.min(1, w.l); g.fillStyle = 'rgba(205,182,221,.35)'; g.beginPath(); g.ellipse(w.x, G, S * .35, S * .5, 0, Math.PI, 0); g.fill(); });
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    }
+    function render(tt) {
+      g.setTransform(bdpr, 0, 0, bdpr, 0, 0); g.clearRect(0, 0, W, H);
+      if (running && shake > 0) { const m = shake * S * .25; scene.style.transform = `translate3d(${rnd(-m, m).toFixed(1)}px,${rnd(-m, m).toFixed(1)}px,0)`; } else scene.style.transform = '';
+      drawFx();
+      let handB = null, fistA = null;
+      FIG.forEach((f, i) => {
+        if (f.die && tt >= f.die) return;
+        if (f.k[0][0] > tt && !f.hero) return;
+        const st = sample(f.k, tt), s = S * (f.sc || 1), isHero = !!f.hero;
+        if (isHero && Math.abs(st.vx) > .6 && running) { for (let gh = 3; gh > 0; gh--) { const pst = sample(f.k, tt - gh * .03); figure(pst, s, f.hero, false, .14 * (4 - gh) / 3, false); }
+          g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; for (let l = 0; l < 3; l++) { const ly = Y(st.y) - s * (.25 + l * .2), lx = X(st.x) - Math.sign(st.vx) * s * .4; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - Math.sign(st.vx) * s * rnd(.6, 1.2), ly); g.stroke(); } }
+        const o = figure(st, s, f.hero || CYAN, !isHero, 1, isHero);
+        if (i === 1) handB = o; if (i === 0 && st.name === 'flamefist') fistA = o;
+        if (i === 3 && tt > 2.85 && tt < 3.15) { const tx = X(.2), ty = Y(.15); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(125,249,255,.55)'; g.lineWidth = S * .14; g.beginPath(); g.moveTo(o.hx, o.hy); g.lineTo(tx, ty); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = S * .04; g.stroke(); g.globalCompositeOperation = 'source-over'; if (running) sparks(tx, ty, 2, CYAN); }
+      });
+      if (handB && tt > 6.1 && tt < 6.8) { const k = (tt - 6.1) / .7, r = S * (.08 + k * .2); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,90,.35)'; g.beginPath(); g.arc(handB.hx, handB.hy, r * 2, 0, 7); g.fill(); g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(handB.hx, handB.hy, r, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+        if (running) { fire(handB.hx, handB.hy, 2, .4); const a = rnd(0, 6.28); add({ k: 0, x: handB.hx + Math.cos(a) * S, y: handB.hy + Math.sin(a) * S, vx: -Math.cos(a) * S * 4, vy: -Math.sin(a) * S * 4, l: .22, m: .25, c: GOLD }); } }
+      if (tt >= 6.8 && tt < 7.12) { const k = (tt - 6.8) / .32, bx = lerp(X(.38) + S * .3, X(.88), k), by = lerp(Y(.55), Y(1.1), k), r = S * .3; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,120,60,.4)'; g.beginPath(); g.arc(bx, by, r * 2, 0, 7); g.fill(); g.fillStyle = '#fff1c2'; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; if (running) fire(bx, by, 4, .7); }
+      if (fistA && running) { fire(fistA.hx, fistA.hy, 3, .6); }
+      if (flash > 0) { const R = S * flr, gr = g.createRadialGradient(flx, fly, 0, flx, fly, R); gr.addColorStop(0, `rgba(255,244,220,${Math.min(.9, flash)})`); gr.addColorStop(.4, `rgba(255,190,120,${Math.min(.5, flash * .5)})`); gr.addColorStop(1, 'rgba(255,170,120,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(flx - R, fly - R, R * 2, R * 2); g.globalCompositeOperation = 'source-over'; }
     }
     function step(now) {
       if (!running) return;
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      let dt = Math.min(.05, (now - last) / 1000); last = now;
       if (vis.get(hero)) {
-        t += dt;
-        for (let k = parts.length - 1; k >= 0; k--) { const p = parts[k]; p.vy += H * 1.4 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * .8; if (p.y > G + S * .1) { p.y = G + S * .1; p.vy *= -.3; p.vx *= .7; } if (p.life <= 0) parts.splice(k, 1); }
-        draw(t);
+        const sdt = slow > 0 ? dt * .15 : dt; slow = Math.max(0, slow - dt);
+        t += sdt;
+        while (evi < EV.length && t >= EV[evi][0]) event(EV[evi++]);
+        stepFx(sdt); render(t);
         if (t > CAPTION) end.classList.add('on');
-        if (t > DONE && !parts.length) { running = false; draw(DONE); return; }
+        if (t > DONE && !parts.length) { running = false; scene.style.transform = ''; render(DONE); return; }
       }
       requestAnimationFrame(step);
     }
-    function play() { t = 0; parts = []; killed = new Set(); started = true; end.classList.remove('on'); if (reduce) { t = DONE; draw(DONE); end.classList.add('on'); return; } running = true; last = performance.now(); requestAnimationFrame(step); }
-    replay.addEventListener('click', play);
+    function play() { t = 0; evi = 0; slow = shake = flash = 0; parts = []; rings = []; cracks = []; waves = []; started = true; end.classList.remove('on');
+      if (reduce) { t = DONE; render(DONE); end.classList.add('on'); return; }
+      running = true; last = performance.now(); requestAnimationFrame(step); }
+    replay.addEventListener('click', () => { if (!running) play(); });
     let rb; new ResizeObserver(() => { clearTimeout(rb); rb = setTimeout(size, 100); }).observe(cv);
     size();
     new IntersectionObserver((es, o) => es.forEach(x => { if (x.isIntersecting) { o.disconnect(); setTimeout(play, 900); } }), { threshold: .3 }).observe(cv);
