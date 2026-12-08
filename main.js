@@ -34,7 +34,7 @@
       if (gx === 0 || gy === 0 || gx === gw - 1 || gy === gh - 1 || !inside[k - 1] || !inside[k + 1] || !inside[k - gw] || !inside[k + gw]) edge[k] = 1; }
   }
   let ptr = null, sweep = reduce ? -1 : 0, sweepT0 = 0, touched = false;
-  box.addEventListener('pointermove', e => { const r = box.getBoundingClientRect(); ptr = { x: e.clientX - r.left, y: e.clientY - r.top }; if (!touched) { touched = true; hint.classList.add('gone'); } });
+  box.addEventListener('pointermove', e => { maskDirty = true; const r = box.getBoundingClientRect(); ptr = { x: e.clientX - r.left, y: e.clientY - r.top }; if (!touched) { touched = true; hint.classList.add('gone'); } });
   box.addEventListener('pointerleave', () => { ptr = null; });
   box.addEventListener('pointerdown', () => { if (coarse) { sweep = 0; sweepT0 = 0; } });
   function paint(cx, cy, R) {
@@ -42,18 +42,19 @@
     for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) { const k = gy * gw + gx; if (!inside[k]) continue;
       const d = Math.hypot(gx * C + C / 2 - cx, gy * C + C / 2 - cy); if (d < R) energy[k] = Math.max(energy[k], 1 - d / R * .7); }
   }
+  let maskLive = true, maskDirty = false;
   function drawMask(t) {
-    if (!inside) return;
+    if (!inside || (!ptr && sweep < 0 && !maskDirty)) return;
     const W = cv.width / dpr, H = cv.height / dpr, fs = C * 12;
     if (sweep >= 0) { if (!sweepT0) sweepT0 = t; const k = (t - sweepT0) / 1800; if (k > 1.15) sweep = -1; else { const x = k * (W + fs) - fs / 2; for (let y = fs * .5; y < H; y += fs * .9) paint(x, y, fs * 1.1); } }
     if (ptr) paint(ptr.x, ptr.y, fs * 1.6);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); let live = 0;
     for (let k = 0; k < energy.length; k++) { const e = energy[k]; if (e < .015) continue;
       const x = (k % gw) * C, y = ((k / gw) | 0) * C;
       ctx.globalAlpha = Math.min(1, e * .95); ctx.fillStyle = x / W < .5 ? SAK : (x / W < .8 ? GOLD : CYA); ctx.fillRect(x, y, C - 1, C - 1);
       if (edge[k]) { ctx.globalAlpha = Math.min(1, e); ctx.fillStyle = '#070a18'; ctx.fillRect(x + C * .32, y + C * .32, C * .36, C * .36); }
-      energy[k] = reduce ? 0 : e * .955; }
-    ctx.globalAlpha = 1;
+      energy[k] = reduce ? 0 : e * .955; live++; }
+    ctx.globalAlpha = 1; maskDirty = live > 0;
   }
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(build);
   let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(build, 120); }).observe(box);
@@ -83,11 +84,11 @@
     for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i, l = L[k]; if (l < 5) continue; const e = L[k - 1] !== l || L[k + 1] !== l || L[k - n] !== l || L[k + n] !== l; im.data.set([...COL[l], e ? 255 : 115], k * 4); }
     x.putImageData(im, 0, 0); return c; }
   const put = (canvas, ...ls) => { const s = canvas.width = canvas.height = (canvas.clientWidth || 128) * Math.min(devicePixelRatio || 1, 2); const x = canvas.getContext('2d'); ls.forEach(l => l && x.drawImage(l, 0, 0, s, s)); };
-  const GT = labels(256), img = {}; ['t1', 't1ce', 't2', 'flair'].forEach(m => img[m] = render(GT, 256, m));
-  const ovA = overlay(labels(256, { pred: true }), 256), ovB = overlay(labels(256, { pred: true, t: .93 }), 256);
-  let gone = null;
-  const drawSeq = () => $$('#seqrow canvas').forEach(c => put(c, img[c.dataset.m]));
-  function drawPanes(g) { if (g === gone) return; gone = g; const base = g ? img.t2 : img.flair;
+  let img = null, ovA = null, ovB = null, gone = null;
+  function initMRI() { if (img) return; const GT = labels(256); img = {}; ['t1', 't1ce', 't2', 'flair'].forEach(m => img[m] = render(GT, 256, m));
+    ovA = overlay(labels(256, { pred: true }), 256); ovB = overlay(labels(256, { pred: true, t: .93 }), 256); drawSeq(); gone = null; }
+  const drawSeq = () => { if (img) $$('#seqrow canvas').forEach(c => put(c, img[c.dataset.m])); };
+  function drawPanes(g) { if (!img || g === gone) return; gone = g; const base = g ? img.t2 : img.flair;
     put($('#pBase'), base, g ? null : ovA); put($('#pDrop'), base, g ? ovB : ovA);
     const bt = $('#baseTxt'); bt.textContent = g ? 'No tumor found' : 'Tumor found'; bt.className = g ? 'bad' : ''; }
   const dots = $('#dots'); dots.innerHTML = '<i></i>'.repeat(95); const dotEls = $$('i', dots);
@@ -109,29 +110,36 @@
     row.addEventListener('pointerenter', () => { if (coarse) return; peek.innerHTML = svg(k); peek.classList.add('on'); });
     row.addEventListener('pointerleave', () => peek.classList.remove('on')); });
 
-  /* ---------- 4 · scroll + motion engine ---------- */
+  /* ---------- 4 · scroll + motion engine (does work only where it is visible) ---------- */
   const nav = $('#nav'), glow = $('#glow'), depth = $$('[data-depth]'), pins = $$('[data-pin]');
   const nums = $$('.num'), heads = $$('.mh'), flairFig = $('.seqrow .flair'), panes = $('#panes'), gain = $('#gain');
-  const prog = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+  const vis = new Map(); const watch = (el, margin = '0px') => { vis.set(el, false); new IntersectionObserver(es => es.forEach(x => vis.set(el, x.isIntersecting)), { rootMargin: margin }).observe(el); };
+  const hero = $('#hero'), work = $('#work'); watch(hero); pins.forEach(p => watch(p)); watch(work);
+  new IntersectionObserver((es, o) => es.forEach(x => { if (x.isIntersecting) { initMRI(); o.disconnect(); } }), { rootMargin: '150% 0px' }).observe(pins[1]);
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => initMRI(), { timeout: 4000 });
+  let pinBox = []; const measure = () => { pinBox = pins.map(p => ({ top: p.offsetTop, span: p.offsetHeight - innerHeight })); }; measure();
+  const prog = i => clamp((scrollY - pinBox[i].top) / pinBox[i].span);
   const seg = (p, a, b, f = .05, last = false) => clamp((p - a) / f) * (last ? 1 : 1 - clamp((p - b) / f));
-  let gx = mouse.x, gy = mouse.y, px = 0, py = 0, pkx = 0, pky = 0;
+  const peekOn = () => peek.classList.contains('on');
+  let gx = mouse.x, gy = mouse.y, px = 0, py = 0, pkx = 0, pky = 0, solid = null, lastMiss = -1;
   function frame(t) {
-    drawMask(t);
-    gx += (mouse.x - gx) * .08; gy += (mouse.y - gy) * .08; glow.style.transform = `translate(${gx}px,${gy}px)`;
-    const sy = scrollY; nav.classList.toggle('solid', sy > 40);
-    if (!reduce && sy < innerHeight * 1.2) { px += (mouse.nx - px) * .05; py += (mouse.ny - py) * .05; depth.forEach(el => { const d = +el.dataset.depth; el.style.transform = `translate3d(${-px * d * 80}px,${-py * d * 30 + sy * d * .35}px,0)`; }); }
-    pkx += (mouse.x + 280 - pkx) * .16; pky += (mouse.y - 100 - pky) * .16; peek.style.left = Math.min(innerWidth - 125, pkx) + 'px'; peek.style.top = pky + 'px';
-    let p = prog(pins[0]);
-    nums.forEach((el, k) => { const c = .2 + k * .3, d = (p - c) / .3, o = reduce ? (k === 1 ? 1 : 0) : 1 - clamp((Math.abs(d) - .3) / .22); el.style.opacity = o; el.style.transform = `translateY(${-d * 70}px) scale(${1 - Math.abs(d) * .12})`; });
-    p = prog(pins[1]);
-    const hs = [[0, .22], [.24, .48], [.5, .74], [.76, 1]];
-    heads.forEach((h, k) => { const o = k === 0 ? 1 - clamp((p - .22) / .05) : seg(p, hs[k][0], hs[k][1], .05, k === 3); h.style.opacity = o; h.style.transform = `translateY(${(1 - o) * 24}px)`; });
-    const f = clamp((p - .26) / .12); flairFig.style.transform = `translateY(${f * 140}px) rotate(${f * 28}deg)`; flairFig.style.opacity = 1 - f;
-    drawPanes(f > .5);
-    const po = 1 - clamp((p - .48) / .05); panes.style.opacity = po; panes.style.transform = `scale(${.96 + po * .04})`;
-    dots.style.opacity = seg(p, .5, .74);
-    const nMiss = Math.round(clamp((p - .53) / .16) * 47); dotEls.forEach(d => d.classList.remove('miss')); for (let k = 0; k < nMiss; k++) dotEls[order[k]].classList.add('miss');
-    const go = clamp((p - .78) / .06); gain.style.opacity = go; gain.style.transform = `translateY(${(1 - go) * 40}px)`;
+    const sy = scrollY, inHero = vis.get(hero);
+    if (inHero) drawMask(t);
+    if (!coarse && (Math.abs(mouse.x - gx) + Math.abs(mouse.y - gy) > .5)) { gx += (mouse.x - gx) * .1; gy += (mouse.y - gy) * .1; glow.style.transform = `translate3d(${gx}px,${gy}px,0)`; }
+    const s = sy > 40; if (s !== solid) { solid = s; nav.classList.toggle('solid', s); }
+    if (inHero && !reduce) { const tx = coarse ? 0 : mouse.nx, ty = coarse ? 0 : mouse.ny; if (Math.abs(tx - px) + Math.abs(ty - py) > .0005 || sy !== frame.sy) { px += (tx - px) * .06; py += (ty - py) * .06; depth.forEach(el => { const d = +el.dataset.depth; el.style.transform = `translate3d(${(-px * d * 80).toFixed(1)}px,${(-py * d * 30 + sy * d * .35).toFixed(1)}px,0)`; }); } }
+    frame.sy = sy;
+    if (peekOn()) { pkx += (mouse.x + 280 - pkx) * .18; pky += (mouse.y - 100 - pky) * .18; peek.style.transform = `translate3d(${Math.min(innerWidth - 125, pkx)}px,${pky}px,0) translate(-50%,-50%)`; }
+    if (vis.get(pins[0])) { const p = prog(0);
+      nums.forEach((el, k) => { const c = .2 + k * .3, d = (p - c) / .3, o = reduce ? (k === 1 ? 1 : 0) : 1 - clamp((Math.abs(d) - .3) / .22); el.style.opacity = o.toFixed(3); el.style.transform = `translate3d(0,${(-d * 70).toFixed(1)}px,0) scale(${(1 - Math.abs(d) * .12).toFixed(3)})`; }); }
+    if (vis.get(pins[1])) { const p = prog(1), hs = [[0, .22], [.24, .48], [.5, .74], [.76, 1]];
+      heads.forEach((h, k) => { const o = k === 0 ? 1 - clamp((p - .22) / .05) : seg(p, hs[k][0], hs[k][1], .05, k === 3); h.style.opacity = o.toFixed(3); h.style.transform = `translate3d(0,${((1 - o) * 24).toFixed(1)}px,0)`; });
+      const f = clamp((p - .26) / .12); flairFig.style.transform = `translate3d(0,${(f * 140).toFixed(1)}px,0) rotate(${(f * 28).toFixed(1)}deg)`; flairFig.style.opacity = (1 - f).toFixed(3);
+      drawPanes(f > .5);
+      const po = 1 - clamp((p - .48) / .05); panes.style.opacity = po.toFixed(3); panes.style.transform = `scale(${(.96 + po * .04).toFixed(3)})`;
+      dots.style.opacity = seg(p, .5, .74).toFixed(3);
+      const nMiss = Math.round(clamp((p - .53) / .16) * 47); if (nMiss !== lastMiss) { lastMiss = nMiss; dotEls.forEach(d => d.classList.remove('miss')); for (let k = 0; k < nMiss; k++) dotEls[order[k]].classList.add('miss'); }
+      const go = clamp((p - .78) / .06); gain.style.opacity = go.toFixed(3); gain.style.transform = `translate3d(0,${((1 - go) * 40).toFixed(1)}px,0)`; }
     requestAnimationFrame(frame);
   }
 
@@ -144,6 +152,6 @@
   burger.addEventListener('click', () => { const o = document.body.classList.toggle('menu-open'); burger.setAttribute('aria-expanded', o); });
   $$('.nav__links a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu-open'); burger.setAttribute('aria-expanded', 'false'); }));
 
-  addEventListener('resize', () => { drawSeq(); gone = null; });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { measure(); drawSeq(); gone = null; }, 150); });
   drawSeq(); requestAnimationFrame(frame);
 }
