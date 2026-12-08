@@ -170,8 +170,8 @@
     const cv = $('#life'), g = cv.getContext('2d'), heroEl = $('#hero'), sceneEl = $('.scene'), hintEl = $('#lifeHint');
     const INK = '#0b0718', RIM = 'rgba(255,170,195,.32)', R2 = Math.PI * 2;
     let W = 0, H = 0, G = 0, Hs = 300, WB = 0, dprL = 1, T = 0, lastT = 0, live = false;
-    let bank = null, canopy = null, tree = {}, guy = {};
-    let birds = null, dolphins = [], whale = null, stars = [], ripples = [], drops = [], leaves = [], fish = [], boat = { x: -.1 }, stretch = -9;
+    let bank = null, canopy = null, tree = {};
+    let birds = null, dolphins = [], whale = null, stars = [], ripples = [], drops = [], leaves = [], fish = [], boat = { x: -.1 };
     const flies = Array.from({ length: coarse ? 8 : 14 }, () => ({ a: Math.random() * R2, r: Math.random(), s: .3 + Math.random() * .6, p: Math.random() * R2 }));
     const next = { birds: 1.2, dolphins: 2.5, whale: 5, star: 6, leaf: 2 };
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -184,7 +184,6 @@
       Hs = sr.height; G = sr.top - hr.top + Hs * .61; WB = W * (W < 700 ? .62 : .76);
       const tx = W * (W < 700 ? .86 : .9), by = bankY(tx);
       tree = { x: tx, y: by, h: Hs * .62, r: Hs * .17 };
-      guy = { x: tx - Hs * .08, y: by, u: Hs * .4 };
       // static land and trunk
       bank = document.createElement('canvas'); bank.width = cv.width; bank.height = cv.height; const b = bank.getContext('2d'); b.scale(dprL, dprL);
       const lg = b.createLinearGradient(0, G - Hs * .1, 0, H); lg.addColorStop(0, '#1a1034'); lg.addColorStop(.35, '#120b28'); lg.addColorStop(1, '#0a0618'); b.fillStyle = lg; b.beginPath(); b.moveTo(WB - 6, G + 6); for (let x = WB - 6; x <= W + 2; x += 6) b.lineTo(x, bankY(x)); b.lineTo(W + 2, H); b.lineTo(WB + (W - WB) * .55, H); b.quadraticCurveTo(WB + (W - WB) * .12, G + (H - G) * .35, WB - 6, G + 6); b.closePath(); b.fill();
@@ -203,21 +202,6 @@
       if (!live) frame(T);
     }
 
-    /* the man resting under the tree, facing the sea, head tilted back to the sky */
-    function drawGuy() {
-      const { x, y, u } = guy, br = Math.sin(T * 1.25) * u * .006, st = clamp(1 - Math.abs(T - stretch - .9) / .9);
-      const hip = [x, y - u * .04], neck = [x + u * .09, y - u * .33 + br], head = [neck[0] + u * .07 - st * u * .03, neck[1] - u * .075 - st * u * .02];
-      const lines = [[hip, neck], [hip, [x - u * .22, y - u * .03], [x - u * .43, y - u * .01]], [hip, [x - u * .15, y - u * .19], [x - u * .25, y - u * .005]]];
-      const armA = st > 0 ? [neck, [neck[0] - u * .04, neck[1] - u * .15 * st - u * .02], [neck[0] + u * .02, neck[1] - u * .3 * st]] : [neck, [x - u * .03, y - u * .17], [x - u * .14, y - u * .2]];
-      const armB = st > 0 ? [neck, [neck[0] + u * .1, neck[1] - u * .14 * st], [neck[0] + u * .08, neck[1] - u * .3 * st]] : [neck, [x + u * .04, y - u * .14], [x - u * .02, y - u * .04]];
-      lines.push(armA, armB);
-      const path = () => { g.beginPath(); lines.forEach(l => { g.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) g.lineTo(l[i][0], l[i][1]); }); };
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = RIM; g.lineWidth = u * .085; path(); g.stroke();
-      g.strokeStyle = INK; g.lineWidth = u * .065; path(); g.stroke();
-      g.fillStyle = RIM; g.beginPath(); g.arc(head[0], head[1], u * .062, 0, R2); g.fill();
-      g.fillStyle = INK; g.beginPath(); g.arc(head[0], head[1], u * .052, 0, R2); g.fill();
-    }
     function drawCanopy() {
       const sw = Math.sin(T * .7) * .012 + Math.sin(T * 1.9) * .004, cx = tree.x - tree.r * .1, cy = tree.y - tree.h - tree.r * .35;
       g.save(); g.translate(tree.x, tree.y - tree.h * .6); g.rotate(sw); g.translate(-tree.x, -(tree.y - tree.h * .6));
@@ -294,7 +278,7 @@
       g.setTransform(dprL, 0, 0, dprL, 0, 0); g.clearRect(0, 0, W, H);
       drawStars(dt); drawBirds(dt); drawBoat(dt); drawWhale(dt); drawDolphins(dt); drawFish(dt); drawWater(dt);
       if (bank) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bank, 0, 0); g.setTransform(dprL, 0, 0, dprL, 0, 0); }
-      if (canopy) { drawGuy(); drawCanopy(); }
+      if (canopy) drawCanopy();
       drawLeaves(dt); if (!reduce) drawFlies();
       if (live) requestAnimationFrame(frame);
     }
@@ -305,8 +289,7 @@
     heroEl.addEventListener('pointerdown', e => {
       if (e.target.closest('a,button,#heroType,.hero__lede')) return;
       const r = heroEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; hintEl.classList.add('gone');
-      if (Math.abs(x - guy.x) < guy.u * .5 && y > guy.y - guy.u * .5 && y < guy.y + 6) { stretch = T; }
-      else if (Math.hypot(x - tree.x, y - (tree.y - tree.h)) < tree.r * 1.8) { for (let i = 0; i < 7; i++) dropLeaf(); }
+      if (Math.hypot(x - tree.x, y - (tree.y - tree.h)) < tree.r * 1.8) { for (let i = 0; i < 7; i++) dropLeaf(); }
       else if (y > G && x < WB) { ripples.push({ x, y, r: 2, max: Hs * .12, l: 1 }, { x, y, r: 1, max: Hs * .07, l: .8 }); fish.push({ x: x - Hs * .05, y, L: Hs * .06, t: 0 }); }
       else if (y < G) shoot(x, y);
       if (!live) frame(performance.now());
