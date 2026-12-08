@@ -4,220 +4,141 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shovon · Medical Image Segmentation</title>
-<meta name="claude:search" content="A personal academic website for a lecturer who researches medical image segmentation. The opening screen is a synthetic brain MRI slice the visitor probes with a magnifying lens that reveals a tumor mask and a live Dice score; below, interactive figures show what happens when an MRI sequence is missing, a 2.5D slice stack and multispectral drone imagery. Dark navy, like a radiology viewer crossed with a journal article.">
-<meta name="description" content="S M Tanvir Hassan Shovon, Lecturer in EEE at AIUB. Lightweight deep networks for medical image segmentation, tested on data they have never seen.">
-<meta name="theme-color" content="#0f1a2a">
+<meta name="claude:search" content="A personal academic website for a lecturer who researches brain tumor segmentation, built like a smartphone launch page. Scrolling assembles a 3D stack of synthetic MRI slices, reveals big model numbers one by one, and tells the story of a missing MRI sequence; then bento tiles, a swipeable publication carousel and a contact button. Black and light grey with gradient numbers.">
+<meta name="description" content="S M Tanvir Hassan Shovon, Lecturer in EEE at AIUB. Small, fast deep networks for brain tumor segmentation, tested on hospitals they have never seen.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Shovon · Medical Image Segmentation">
-<meta property="og:description" content="Segmentation that still works when the scanner changes.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230f1a2a'/><circle cx='58' cy='44' r='22' fill='none' stroke='%232fd38f' stroke-width='7'/><circle cx='58' cy='44' r='10' fill='%23ffc940'/></svg>">
+<meta property="og:description" content="Small, fast deep networks for brain tumor segmentation.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23000'/><circle cx='50' cy='50' r='26' fill='none' stroke='%232997ff' stroke-width='8'/><circle cx='50' cy='50' r='10' fill='%23ff375f'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="nav" id="nav">
-  <a href="#top" class="nav__logo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="11" r="3" fill="#ffc940"/><path d="M8 16l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Shovon</a>
+  <a href="#top" class="nav__logo">Shovon</a>
   <nav class="nav__links" id="navLinks">
-    <a href="#missing">Research</a>
+    <a href="#model">Model</a>
+    <a href="#missing">Robustness</a>
+    <a href="#more">Highlights</a>
     <a href="#papers">Publications</a>
-    <a href="#teaching">Teaching</a>
     <a href="#contact">Contact</a>
   </nav>
-  <a href="assets/Shovon_CV.pdf" class="nav__cv" target="_blank" rel="noopener">CV</a>
+  <a href="assets/Shovon_CV.pdf" class="pill pill--sm" target="_blank" rel="noopener">CV</a>
   <button class="nav__burger" id="burger" aria-label="Open menu"><span></span><span></span></button>
 </header>
 
 <main id="top">
 
-<!-- HERO: the lens -->
-<section class="hero">
-  <div class="hero__text">
-    <h1>Segmentation that still works when the scanner changes.</h1>
-    <p class="hero__lede">I'm Shovon, a lecturer in electrical and electronic engineering at AIUB in Dhaka. I build small, fast deep networks that outline brain tumors in MRI, and I test them on hospitals and scanners they have never seen.</p>
-    <div class="hero__cta">
-      <a href="#missing" class="btn btn--solid">Explore the research</a>
-      <a href="assets/Shovon_CV.pdf" class="btn" target="_blank" rel="noopener">Download CV</a>
+<!-- 1 · HERO: slices assemble into a brain -->
+<section class="pin pin--hero" id="hero" data-pin>
+  <div class="pin__in">
+    <div class="hero__copy">
+      <p class="hero__line l0">Shovon.</p>
+      <p class="hero__line l1">Teaching machines<br>to see brain tumors.</p>
+      <p class="hero__line l2">Even when the<br>scan is incomplete.</p>
     </div>
-    <dl class="hero__facts">
-      <div><dt>Now</dt><dd>Lecturer, AIUB, since 2023</dd></div>
-      <div><dt>M.Sc.</dt><dd>Sakarya Univ. of Applied Sciences, Türkiye, CGPA 4.00</dd></div>
-      <div><dt>Looking for</dt><dd>A PhD in biomedical image analysis, Fall 2027</dd></div>
-    </dl>
+    <div class="brain" id="brain" aria-hidden="true"></div>
+    <p class="hero__sub">Lecturer in EEE at AIUB, Dhaka. Medical image segmentation researcher.</p>
+    <div class="hero__hint" aria-hidden="true"><span>Scroll</span><i></i></div>
   </div>
-
-  <figure class="scan">
-    <div class="scan__stage" id="stage">
-      <canvas id="scan" aria-label="Synthetic brain MRI slice. Move the pointer over it to reveal the tumor segmentation."></canvas>
-      <div class="readout" id="readout"><b id="dice">–</b><span id="diceLabel">Dice in lens</span></div>
-    </div>
-    <div class="scan__bar">
-      <div class="chips" role="group" aria-label="MRI sequence">
-        <button class="chip" data-mod="t1">T1</button>
-        <button class="chip" data-mod="t1ce">T1ce</button>
-        <button class="chip" data-mod="t2">T2</button>
-        <button class="chip is-on" data-mod="flair">FLAIR</button>
-      </div>
-      <ul class="legend">
-        <li><i style="background:var(--ed)"></i>Edema</li>
-        <li><i style="background:var(--et)"></i>Enhancing</li>
-        <li><i style="background:var(--nc)"></i>Core</li>
-        <li><i style="background:#fff;height:2px;vertical-align:3px"></i>Expert outline</li>
-      </ul>
-    </div>
-    <figcaption>Move over the scan to compare the network's mask with the expert outline. A synthetic slice drawn in your browser, not patient data.</figcaption>
-  </figure>
 </section>
 
-<!-- FIGURE 1: missing sequence -->
-<section class="study" id="missing">
-  <div class="study__head">
-    <p class="kicker">Study 1, submitted to Neuroscience Informatics (Elsevier), 2026</p>
-    <h2>When an MRI sequence goes missing</h2>
-    <p>Hospitals often skip a sequence. I trained two otherwise identical 2D U-Nets on all 1,251 BraTS 2023 adult-glioma scans, one with light modality dropout, then tested both, untuned, on hospitals they had never seen: BraTS-Africa (95 patients, 1.5 T) and RHUH-GBM (40 patients).</p>
+<!-- 2 · MODEL numbers -->
+<section class="pin pin--nums" id="model" data-pin>
+  <div class="pin__in">
+    <p class="eyebrow">Decoder-free 2.5D segmentation network</p>
+    <div class="nums">
+      <div class="num n0"><b class="grad">0.93M</b><span>parameters. The whole model.</span></div>
+      <div class="num n1"><b class="grad">0.8897</b><span>whole-tumor Dice on 150 held-out patients.<br>±0.0026 over three seeds.</span></div>
+      <div class="num n2"><b class="grad">0.66 s</b><span>per MRI volume. 264.5 slices a second<br>on a single RTX 4060 Ti.</span></div>
+    </div>
+    <p class="nums__foot">No decoder. No post-processing. Revised manuscript under review at the International Journal of Biomedical Imaging. <a href="https://github.com/thshovon1/2.5D-BrainTumor-Segmentation" target="_blank" rel="noopener">See the code</a></p>
   </div>
+</section>
 
-  <div class="fig fig--missing">
-    <div class="fig__controls" role="group" aria-label="Input sequences">
-      <button class="seg is-on" data-flair="1">All four sequences</button>
-      <button class="seg" data-flair="0">FLAIR missing</button>
-      <span class="seqs" id="seqs"><s>T1</s><s>T1ce</s><s>T2</s><s id="flairTag">FLAIR</s></span>
+<!-- 3 · MISSING SEQUENCE story -->
+<section class="pin pin--miss" id="missing" data-pin>
+  <div class="pin__in">
+    <div class="miss__heads">
+      <h2 class="mh m0">Hospitals skip MRI sequences.</h2>
+      <h2 class="mh m1">Without FLAIR, a standard U-Net went blind.</h2>
+      <h2 class="mh m2">It found no tumor in 47 of 95 patients.</h2>
+      <h2 class="mh m3">Modality dropout holds on.</h2>
     </div>
-    <div class="duo">
-      <div class="duo__item"><canvas id="cBase"></canvas><p><b>Baseline U-Net</b><span id="baseNote">Finds the tumor</span></p></div>
-      <div class="duo__item"><canvas id="cDrop"></canvas><p><b>With modality dropout</b><span id="dropNote">Finds the tumor</span></p></div>
-    </div>
-    <div class="dots-wrap">
+    <div class="miss__stage">
+      <div class="seqrow" id="seqrow">
+        <figure><canvas data-m="t1"></canvas><figcaption>T1</figcaption></figure>
+        <figure><canvas data-m="t1ce"></canvas><figcaption>T1ce</figcaption></figure>
+        <figure><canvas data-m="t2"></canvas><figcaption>T2</figcaption></figure>
+        <figure class="flair"><canvas data-m="flair"></canvas><figcaption>FLAIR</figcaption></figure>
+      </div>
+      <div class="panes" id="panes">
+        <figure><canvas id="pBase"></canvas><figcaption><b>Standard U-Net</b><span id="baseTxt">Tumor found</span></figcaption></figure>
+        <figure><canvas id="pDrop"></canvas><figcaption><b>With modality dropout</b><span>Tumor found</span></figcaption></figure>
+      </div>
       <div class="dots" id="dots" aria-hidden="true"></div>
-      <p class="dots__cap" id="dotsCap">Each dot is one BraTS-Africa patient. Switch to <em>FLAIR missing</em> to see where the baseline fails.</p>
+      <div class="gain" id="gain"><b class="grad">+0.278</b><span>whole-tumor Dice with one sequence missing, BraTS-Africa.<br>95% CI 0.261–0.294. +0.180 on RHUH-GBM. Clean accuracy unchanged.</span></div>
     </div>
-    <div class="bars">
-      <p class="bars__title">Gain in whole-tumor Dice from modality dropout, one sequence missing</p>
-      <div class="bar"><span>BraTS-Africa</span><div class="bar__track"><i style="--v:.278"></i><em class="ci" style="--a:.261;--b:.294"></em></div><b>+0.278</b></div>
-      <div class="bar"><span>RHUH-GBM</span><div class="bar__track"><i style="--v:.180"></i></div><b>+0.180</b></div>
-      <p class="bars__note">BraTS-Africa 95% CI 0.261–0.294. Clean accuracy and robustness to 12 synthetic corruptions were unchanged, within ±0.01 Dice. <a href="https://github.com/thshovon1/ModalityDropout-BraTS-Africa" target="_blank" rel="noopener">Code on GitHub</a></p>
-    </div>
-    <p class="fig__cap"><b>Figure 1.</b> Scan images are synthetic illustrations. The 47 of 95 count and the Dice gains are the measured results.</p>
+    <p class="miss__foot">Trained on 1,251 BraTS 2023 scans, tested untuned on BraTS-Africa (95 patients, 1.5 T) and RHUH-GBM (40). Submitted to Neuroscience Informatics. Images are synthetic illustrations. <a href="https://github.com/thshovon1/ModalityDropout-BraTS-Africa" target="_blank" rel="noopener">See the code</a></p>
   </div>
 </section>
 
-<!-- FIGURE 2: 2.5D -->
-<section class="study" id="lean">
-  <div class="study__head">
-    <p class="kicker">Study 2, revised manuscript under review at the International Journal of Biomedical Imaging (Wiley)</p>
-    <h2>A tumor network small enough to run anywhere</h2>
-    <p>A decoder-free 2.5D CNN looks at each slice together with its neighbours. Balanced slice sampling, a hybrid Dice, BCE and focal loss, and deep supervision let it skip the decoder and all post-processing on BraTS 2021.</p>
-  </div>
-  <div class="fig fig--stack">
-    <div class="stack" id="stack" tabindex="0" aria-label="Three neighbouring MRI slices. Hover or focus to fan them out.">
-      <canvas class="sl" id="s0"></canvas><canvas class="sl" id="s1"></canvas><canvas class="sl" id="s2"></canvas>
-      <span class="stack__tag">slices k−1, k, k+1</span>
-    </div>
-    <dl class="metrics">
-      <div><dt>0.8897</dt><dd>Whole-tumor Dice, ±0.0026 over three seeds, 150 held-out patients</dd></div>
-      <div><dt>0.93M</dt><dd>Parameters in the whole model</dd></div>
-      <div><dt>0.66 s</dt><dd>Per MRI volume, 264.5 slices per second on one RTX 4060 Ti</dd></div>
-    </dl>
-    <p class="fig__cap"><b>Figure 2.</b> Hover the stack to fan out the neighbouring slices the network sees at once. <a href="https://github.com/thshovon1/2.5D-BrainTumor-Segmentation" target="_blank" rel="noopener">Code on GitHub</a></p>
+<!-- 4 · BENTO -->
+<section class="bento-wrap" id="more">
+  <h2 class="big">More than one trick.</h2>
+  <div class="bento">
+    <article class="tile tile--field">
+      <canvas id="field" aria-hidden="true"></canvas>
+      <div class="tile__txt"><p>Multispectral drone imagery</p><b class="grad">87.03 mIoU</b><span>Maize, weeds and weed species from five-band images. Best published single run: 85.42. Six classes: 62.01 vs 60.00.</span></div>
+    </article>
+    <article class="tile tile--dark"><p>M.Sc., Sakarya, Türkiye</p><b>4.00<small>/4.00</small></b><span>Fully funded by a Türkiye Bursları scholarship.</span></article>
+    <article class="tile"><p>B.Sc., AIUB</p><b>3.97<small>/4.00</small></b><span>Valedictorian, summa cum laude.</span></article>
+    <article class="tile"><p>Publications</p><b>6</b><span>published, 2 accepted, 3 under review.</span></article>
+    <article class="tile tile--dark"><p>Mentoring</p><b>2</b><span>student papers I supervised, accepted at IEEE ICREST 2027.</span></article>
+    <article class="tile tile--wide"><p>Teaching at AIUB since 2023</p><span class="courses">Electrical Machines 1 and 2 · Digital Logic and Circuits · Electrical Circuits Lab · Principles of Communications · Engineering Ethics</span></article>
+    <article class="tile tile--cta"><p>Next</p><b>PhD, Fall 2027</b><span>Biomedical image analysis: segmentation, enhancement and models that stay reliable when acquisition changes.</span><a class="pill" href="#contact">Get in touch</a></article>
   </div>
 </section>
 
-<!-- FIGURE 3: multispectral -->
-<section class="study" id="field">
-  <div class="study__head">
-    <p class="kicker">Study 3, submitted to Machine Vision and Applications (Springer Nature), 2026</p>
-    <h2>Telling maize from weeds in light we can't see</h2>
-    <p>The same question outside medicine: segmenting maize, weeds and individual weed species from five-band drone imagery (RGB, red edge, near-infrared), by factorizing the label taxonomy and refining spectra at full resolution.</p>
-  </div>
-  <div class="fig fig--field">
-    <div class="field">
-      <canvas id="cField" aria-label="Synthetic multispectral field patch"></canvas>
-      <div class="fig__controls" role="group" aria-label="Band">
-        <button class="seg is-on" data-band="rgb">RGB</button>
-        <button class="seg" data-band="re">Red edge</button>
-        <button class="seg" data-band="nir">Near-infrared</button>
-        <button class="seg seg--mask" id="maskBtn" aria-pressed="false">Show segmentation</button>
-      </div>
-    </div>
-    <div class="miou">
-      <p class="bars__title">mIoU on WeedsGalore, official split, three seeds</p>
-      <div class="vs"><span>3 classes</span><div class="vs__row"><i class="me" style="--v:87.03"></i><b>87.03 ± 0.09</b></div><div class="vs__row"><i style="--v:85.42"></i><b>85.42 best published</b></div></div>
-      <div class="vs"><span>6 classes</span><div class="vs__row"><i class="me" style="--v:62.01"></i><b>62.01 ± 0.25</b></div><div class="vs__row"><i style="--v:60.00"></i><b>60.00 best published</b></div></div>
-      <p class="bars__note">Best published results are single runs. Bars start at zero.</p>
-    </div>
-    <p class="fig__cap"><b>Figure 3.</b> Switch bands to see vegetation light up in near-infrared. Synthetic field patch.</p>
-  </div>
-</section>
-
-<!-- ALSO -->
-<section class="also">
-  <h2>Also</h2>
-  <ul>
-    <li><b>Illumination robustness of maize nutrient-deficiency classifiers.</b> I supervised the undergraduate team. Accepted at IEEE ICREST 2027.</li>
-    <li><b>Behavior-adaptive memory for electricity theft detection.</b> A controlled evaluation on SGCC, as research supervisor. Accepted at IEEE ICREST 2027.</li>
-    <li><b>Power electronics and energy systems.</b> A first-author review of SiC and GaN devices, plus work on ML energy management for microgrids and grid-forming converters.</li>
-  </ul>
-</section>
-
-<!-- PUBLICATIONS -->
+<!-- 5 · PUBLICATIONS carousel -->
 <section class="papers" id="papers">
   <div class="papers__head">
-    <h2>Publications</h2>
-    <p>Four journal articles and two conference papers published, two accepted, three under review. Full record on <a href="https://orcid.org/0000-0002-4098-6068" target="_blank" rel="noopener">ORCID</a>.</p>
-    <div class="fig__controls" role="group" aria-label="Filter publications">
-      <button class="seg is-on" data-filter="all">All</button>
-      <button class="seg" data-filter="review">Under review</button>
-      <button class="seg" data-filter="journal">Journal</button>
-      <button class="seg" data-filter="conf">Conference</button>
-      <button class="seg" data-filter="accepted">Accepted</button>
-    </div>
+    <h2 class="big">Publications.</h2>
+    <div class="arrows"><button class="arrow" id="prev" aria-label="Previous">‹</button><button class="arrow" id="next" aria-label="Next">›</button></div>
   </div>
-  <ol class="publist">
-    <li class="pub" data-type="review"><span class="pub__id">R1</span><div><p class="pub__title">Decoder-free 2.5D brain tumor segmentation: Balanced sampling and a hybrid loss eliminate post-processing on BraTS 2021</p><p class="pub__au"><b>S. M. T. H. Shovon</b>, A. Shufian, P. P. Sheikh, S. S. Alam, M. S. Sayem</p><p class="pub__venue"><i>International Journal of Biomedical Imaging</i> (Wiley), revised after major revision, 2026. First and corresponding author.</p></div></li>
-    <li class="pub" data-type="review"><span class="pub__id">R2</span><div><p class="pub__title">Taxonomy-factorized segmentation of maize, weeds and weed species from multispectral UAV imagery with full-resolution spectral refinement</p><p class="pub__au"><b>S. M. T. H. Shovon</b>, S. S. Alam, P. P. Sheikh, A. Shufian, M. S. Sayem</p><p class="pub__venue"><i>Machine Vision and Applications</i> (Springer Nature), submitted Oct. 2026. First and corresponding author.</p></div></li>
-    <li class="pub" data-type="review"><span class="pub__id">R3</span><div><p class="pub__title">Modality dropout protects brain tumour segmentation against missing MRI sequences without reducing robustness to image corruption: External evaluation on sub-Saharan African and European glioma cohorts</p><p class="pub__au"><b>S. M. T. H. Shovon</b>, S. S. Alam, P. P. Sheikh, A. Shufian, M. S. Sayem</p><p class="pub__venue"><i>Neuroscience Informatics</i> (Elsevier), submitted Nov. 2026. First and corresponding author.</p></div></li>
-    <li class="pub" data-type="journal"><span class="pub__id">J1</span><div><p class="pub__title">Comparative review of SiC and GaN power devices for high-frequency DC–DC converters</p><p class="pub__au"><b>S. M. T. H. Shovon</b>, M. S. Sayem, S. S. Alam, A. Shufian, P. P. Sheikh</p><p class="pub__venue"><i>Advances in Technology Innovation</i>, vol. 11, no. 4, pp. 407–425, Aug. 2026. <a href="https://doi.org/10.46604/aiti.2026.16447" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="journal"><span class="pub__id">J2</span><div><p class="pub__title">Analyzing energy consumption trends and environmental influences: A time-series study on temperature, renewables, and demand correlations</p><p class="pub__au">H. Z. Anonto, M. I. Hossain, A. Shufian, P. P. Sheikh, S. S. Alam, M. S. Sayem, <b>S. M. T. H. Shovon</b></p><p class="pub__venue"><i>Cleaner Energy Systems</i>, vol. 12, 100209, Dec. 2025. <a href="https://doi.org/10.1016/j.cles.2025.100209" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="journal"><span class="pub__id">J3</span><div><p class="pub__title">Intelligent energy management of microgrids using machine learning: Leveraging random forest models for solar and wind power</p><p class="pub__au">H. Z. Anonto, M. I. Hossain, A. Shufian, M. S. Sayem, <b>S. M. T. H. Shovon</b>, P. P. Sheikh, S. S. Alam</p><p class="pub__venue"><i>Results in Engineering</i>, vol. 27, 106539, Sept. 2025. <a href="https://doi.org/10.1016/j.rineng.2025.106539" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="journal"><span class="pub__id">J4</span><div><p class="pub__title">A low-cost smart shoe solution for real-time obstacle detection and location monitoring in deafblind users</p><p class="pub__au">A. A. Bari, M. F. F. Antar, S. Islam, S. S. Alam, N. R. Esam, <b>S. M. T. H. Shovon</b></p><p class="pub__venue"><i>American Journal of Science, Engineering and Technology</i>, vol. 10, no. 4, pp. 203–213, Dec. 2025. <a href="https://doi.org/10.11648/j.ajset.20251004.15" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="conf"><span class="pub__id">C1</span><div><p class="pub__title">Advanced control strategy for mitigating imbalances in centralized microgrids using grid-forming converters</p><p class="pub__au">N. Hannan, M. I. Hossain, A. Shufian, S. S. Alam, <b>S. M. T. H. Shovon</b>, P. P. Sheikh</p><p class="pub__venue">IEEE ICREST 2025, pp. 510–514. <a href="https://doi.org/10.1109/ICREST63960.2025.10914396" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="conf"><span class="pub__id">C2</span><div><p class="pub__title">A correlative abstraction between the scenario of no-retransmission and retransmission process by utilizing evolutionary game theory for self-organized data aggregation mechanism</p><p class="pub__au">M. S. F. Kader, <b>S. M. T. H. Shovon</b>, A. Nahar, T. S. Kar</p><p class="pub__venue">IEEE ICREST 2025, pp. 301–306. <a href="https://doi.org/10.1109/ICREST63960.2025.10914437" target="_blank" rel="noopener">DOI</a></p></div></li>
-    <li class="pub" data-type="accepted"><span class="pub__id">A1</span><div><p class="pub__title">When the light changes: Benchmarking and diagnosing illumination robustness of maize nutrient deficiency classifiers</p><p class="pub__au">As research supervisor</p><p class="pub__venue">Accepted at IEEE ICREST 2027, to appear.</p></div></li>
-    <li class="pub" data-type="accepted"><span class="pub__id">A2</span><div><p class="pub__title">Does behavior-adaptive memory help electricity theft detection? A controlled evaluation on the SGCC benchmark</p><p class="pub__au">As research supervisor</p><p class="pub__venue">Accepted at IEEE ICREST 2027, to appear.</p></div></li>
-  </ol>
+  <div class="track" id="track">
+    <article class="card card--rev"><p class="card__st">Under review</p><h3>Decoder-free 2.5D brain tumor segmentation: Balanced sampling and a hybrid loss eliminate post-processing on BraTS 2021</h3><p class="card__v">International Journal of Biomedical Imaging (Wiley), 2026. First and corresponding author.</p></article>
+    <article class="card card--rev"><p class="card__st">Under review</p><h3>Modality dropout protects brain tumour segmentation against missing MRI sequences without reducing robustness to image corruption</h3><p class="card__v">Neuroscience Informatics (Elsevier), submitted Nov. 2026. First and corresponding author.</p></article>
+    <article class="card card--rev"><p class="card__st">Under review</p><h3>Taxonomy-factorized segmentation of maize, weeds and weed species from multispectral UAV imagery with full-resolution spectral refinement</h3><p class="card__v">Machine Vision and Applications (Springer Nature), submitted Oct. 2026. First and corresponding author.</p></article>
+    <article class="card card--acc"><p class="card__st">Accepted</p><h3>When the light changes: Benchmarking and diagnosing illumination robustness of maize nutrient deficiency classifiers</h3><p class="card__v">IEEE ICREST 2027, as research supervisor.</p></article>
+    <article class="card card--acc"><p class="card__st">Accepted</p><h3>Does behavior-adaptive memory help electricity theft detection? A controlled evaluation on the SGCC benchmark</h3><p class="card__v">IEEE ICREST 2027, as research supervisor.</p></article>
+    <article class="card"><p class="card__st">Journal, 2026</p><h3>Comparative review of SiC and GaN power devices for high-frequency DC–DC converters</h3><p class="card__v">Advances in Technology Innovation 11(4), 407–425. First author. <a href="https://doi.org/10.46604/aiti.2026.16447" target="_blank" rel="noopener">DOI</a></p></article>
+    <article class="card"><p class="card__st">Journal, 2025</p><h3>Analyzing energy consumption trends and environmental influences: A time-series study on temperature, renewables, and demand correlations</h3><p class="card__v">Cleaner Energy Systems 12, 100209. <a href="https://doi.org/10.1016/j.cles.2025.100209" target="_blank" rel="noopener">DOI</a></p></article>
+    <article class="card"><p class="card__st">Journal, 2025</p><h3>Intelligent energy management of microgrids using machine learning: Leveraging random forest models for solar and wind power</h3><p class="card__v">Results in Engineering 27, 106539. <a href="https://doi.org/10.1016/j.rineng.2025.106539" target="_blank" rel="noopener">DOI</a></p></article>
+    <article class="card"><p class="card__st">Journal, 2025</p><h3>A low-cost smart shoe solution for real-time obstacle detection and location monitoring in deafblind users</h3><p class="card__v">American Journal of Science, Engineering and Technology 10(4), 203–213. <a href="https://doi.org/10.11648/j.ajset.20251004.15" target="_blank" rel="noopener">DOI</a></p></article>
+    <article class="card"><p class="card__st">Conference, 2025</p><h3>Advanced control strategy for mitigating imbalances in centralized microgrids using grid-forming converters</h3><p class="card__v">IEEE ICREST 2025, 510–514. <a href="https://doi.org/10.1109/ICREST63960.2025.10914396" target="_blank" rel="noopener">DOI</a></p></article>
+    <article class="card"><p class="card__st">Conference, 2025</p><h3>A correlative abstraction between the scenario of no-retransmission and retransmission process by utilizing evolutionary game theory for self-organized data aggregation mechanism</h3><p class="card__v">IEEE ICREST 2025, 301–306. <a href="https://doi.org/10.1109/ICREST63960.2025.10914437" target="_blank" rel="noopener">DOI</a></p></article>
+  </div>
+  <p class="papers__more">Full record on <a href="https://orcid.org/0000-0002-4098-6068" target="_blank" rel="noopener">ORCID</a>.</p>
 </section>
 
-<!-- TEACHING -->
-<section class="teach" id="teaching">
-  <h2>Teaching and background</h2>
-  <div class="teach__grid">
-    <div>
-      <h3>Lecturer, Department of EEE, AIUB <span>2023 to now</span></h3>
-      <p>I teach Electrical Machines 1 and 2, Digital Logic and Circuits, Electrical Circuits Lab, Principles of Communications and Engineering Ethics. I supervise capstone projects (two student papers accepted at IEEE ICREST 2027), design outcome-based assessments for BAETE accreditation, and run image-processing workshops.</p>
-      <h3>Science teacher, Özel Sakarya Açılım Okulları, Türkiye <span>2021 to 2023</span></h3>
-      <p>Mathematics and physics for grades 1 to 7, spoken English, a Pi Day and a poetry reading competition.</p>
-    </div>
-    <div>
-      <h3>Education</h3>
-      <p>M.Sc. in Electrical and Electronics Engineering, Sakarya University of Applied Sciences, 2019 to 2022. CGPA 4.00/4.00, funded by a Türkiye Bursları scholarship. Thesis on face-recognition attendance with deep learning, advised by Dr. Burak Arıcıoğlu.</p>
-      <p>B.Sc. in Electrical and Electronic Engineering, AIUB, 2014 to 2018. CGPA 3.97/4.00, valedictorian and summa cum laude.</p>
-      <h3>Service and skills</h3>
-      <p>Reviewer for <i>Advances in Technology Innovation</i> and ACDSA 2027. PyTorch, segmentation design, ablation and complexity benchmarking, NiBabel, OpenCV, LaTeX, ESP32. IELTS 7.5.</p>
-    </div>
-  </div>
-</section>
-
-<!-- CONTACT -->
+<!-- 6 · CONTACT -->
 <section class="contact" id="contact">
-  <h2>Working on robust medical imaging? Let's talk.</h2>
-  <a class="contact__mail" href="mailto:thshovon@aiub.edu">thshovon@aiub.edu</a>
-  <p class="contact__links"><a href="https://orcid.org/0000-0002-4098-6068" target="_blank" rel="noopener">ORCID</a><a href="https://github.com/thshovon1" target="_blank" rel="noopener">GitHub</a><a href="assets/Shovon_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a></p>
+  <h2 class="contact__h">Let's build medical AI<br>that doctors can trust.</h2>
+  <div class="contact__btns">
+    <a class="pill pill--lg" href="mailto:thshovon@aiub.edu">Email me</a>
+    <a class="pill pill--lg pill--ghost" href="assets/Shovon_CV.pdf" target="_blank" rel="noopener">Download CV</a>
+  </div>
+  <p class="contact__mail">thshovon@aiub.edu</p>
+  <p class="contact__links"><a href="https://orcid.org/0000-0002-4098-6068" target="_blank" rel="noopener">ORCID</a><a href="https://github.com/thshovon1" target="_blank" rel="noopener">GitHub</a></p>
 </section>
 
 </main>
 
-<footer class="footer"><span>S M Tanvir Hassan Shovon, Dhaka</span><span>Scans on this page are drawn by code in your browser.</span></footer>
+<footer class="footer"><span>© 2026 S M Tanvir Hassan Shovon</span><span>MRI images on this page are synthetic, drawn in your browser.</span></footer>
 
 <script src="main.js"></script>
 </body>

@@ -1,202 +1,174 @@
-/* Shovon v3 — synthetic MRI, lens and figures */
+/* Shovon v4 — scroll-driven launch page */
 {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const N = 256;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  /* ---------- seeded value noise ---------- */
+  /* ---------- synthetic MRI ---------- */
   function makeNoise(seed) {
-    const P = new Uint8Array(512), r = (() => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-    const p = [...Array(256).keys()].sort(() => r() - .5);
+    let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const P = new Uint8Array(512), p = [...Array(256).keys()].sort(() => r() - .5);
     for (let i = 0; i < 512; i++) P[i] = p[i & 255];
-    const V = new Float32Array(256).map(() => r());
-    const f = t => t * t * (3 - 2 * t);
-    const n2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const V = new Float32Array(256).map(() => r()), f = t => t * t * (3 - 2 * t);
+    const n2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = f(x - xi), v = f(y - yi);
       const a = V[P[(xi & 255) + P[yi & 255]]], b = V[P[((xi + 1) & 255) + P[yi & 255]]], c = V[P[(xi & 255) + P[(yi + 1) & 255]]], d = V[P[((xi + 1) & 255) + P[(yi + 1) & 255]]];
-      const u = f(xf), v = f(yf); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-    return (x, y) => (n2(x, y) * .6 + n2(x * 2.1, y * 2.1) * .3 + n2(x * 4.3, y * 4.3) * .1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+    return (x, y) => n2(x, y) * .6 + n2(x * 2.1, y * 2.1) * .3 + n2(x * 4.3, y * 4.3) * .1;
   }
-
-  /* ---------- label map: 0 bg,1 skull,2 WM,3 GM,4 CSF,5 edema,6 enhancing,7 core ---------- */
-  function buildLabels({ seed = 3, tScale = 1, tx = .34, ty = -.12, pred = false } = {}) {
-    const nz = makeNoise(seed), nt = makeNoise(pred ? 99 : 41), L = new Uint8Array(N * N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const u = (i / N) * 2 - 1, v = (j / N) * 2 - 1, k = j * N + i;
-      const th = Math.atan2(v, u), rr = Math.hypot(u / .8, v / .95);
-      const edge = .96 + (nz(Math.cos(th) * 2 + 5, Math.sin(th) * 2 + 5) - .5) * .06;
+  // labels: 0 bg, 1 skull, 2 WM, 3 GM, 4 CSF, 5 edema, 6 enhancing, 7 core
+  function labels(n, { b = 1, t = 1, seed = 3, pred = false } = {}) {
+    const nz = makeNoise(seed), nt = makeNoise(pred ? 99 : 41), L = new Uint8Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1, k = j * n + i, th = Math.atan2(v, u);
+      const rr = Math.hypot(u / (.8 * b), v / (.95 * b)), edge = .96 + (nz(Math.cos(th) * 2 + 5, Math.sin(th) * 2 + 5) - .5) * .06;
       if (rr > edge) continue;
       if (rr > edge - .07) { L[k] = 1; continue; }
       if (rr > edge - .1) { L[k] = 4; continue; }
-      let lab = 2;
-      const cort = edge - .1 - rr, s = nz(u * 7 + 11, v * 7 + 3);
+      let lab = 2; const cort = (edge - .1 - rr) * b, s = nz(u * 7 + 11, v * 7 + 3);
       if (cort < .14 || (cort < .3 && s > .56)) lab = 3;
       if (cort < .05 && s > .62) lab = 4;
-      const vl = ((u + .11) * Math.cos(.3) + v * Math.sin(.3)), vw = (v * Math.cos(.3) - (u + .11) * Math.sin(.3));
-      const vr = ((u - .11) * Math.cos(-.3) + v * Math.sin(-.3)), vw2 = (v * Math.cos(-.3) - (u - .11) * Math.sin(-.3));
-      if ((vl / .055) ** 2 + ((vw + .02) / .2) ** 2 < 1 || (vr / .055) ** 2 + ((vw2 + .02) / .2) ** 2 < 1) lab = 4;
-      if (Math.abs(u) < .012 && (v < -.55 || v > .6)) lab = 4;
-      const dx = u - tx - (pred ? .025 : 0), dy = v - ty + (pred ? .015 : 0), d = Math.hypot(dx, dy) / (.2 * tScale);
-      const ed = d / (1 + (nt(dx * 4 + 7, dy * 4 + 2) - .5) * .9), co = d / (1 + (nt(dx * 6 + 1, dy * 6 + 9) - .5) * .5);
-      const sh = pred ? .92 : 1;
-      if (ed < 1.75 * sh) lab = 5;
-      if (co < 1 * sh) lab = 6;
-      if (co < .62 * sh) lab = 7;
+      if (b > .8) {
+        const c = Math.cos(.3), sn = Math.sin(.3);
+        const a1 = (u + .11) * c + v * sn, w1 = v * c - (u + .11) * sn, a2 = (u - .11) * c - v * sn, w2 = v * c + (u - .11) * sn;
+        if ((a1 / .055) ** 2 + ((w1 + .02) / .2) ** 2 < 1 || (a2 / .055) ** 2 + ((w2 + .02) / .2) ** 2 < 1) lab = 4;
+      }
+      if (Math.abs(u) < .012 && (v < -.55 * b || v > .6 * b)) lab = 4;
+      if (t > .05) {
+        const dx = u - .34 - (pred ? .025 : 0), dy = v + .12 + (pred ? .015 : 0), d = Math.hypot(dx, dy) / (.2 * t), sh = pred ? .92 : 1;
+        const ed = d / (1 + (nt(dx * 4 + 7, dy * 4 + 2) - .5) * .9), co = d / (1 + (nt(dx * 6 + 1, dy * 6 + 9) - .5) * .5);
+        if (ed < 1.75 * sh) lab = 5; if (co < sh) lab = 6; if (co < .62 * sh) lab = 7;
+      }
       L[k] = lab;
     }
     return L;
   }
-
-  const TONE = {
-    t1:    [0, 190, 205, 140, 38, 112, 128, 62],
-    t1ce:  [0, 200, 200, 138, 42, 116, 250, 50],
-    t2:    [0, 80, 105, 150, 245, 222, 178, 236],
-    flair: [0, 70, 118, 150, 26, 248, 205, 140]
-  };
-  function render(L, mod, seed = 7) {
-    const c = document.createElement('canvas'); c.width = c.height = N;
-    const x = c.getContext('2d'), im = x.createImageData(N, N), t = TONE[mod], nz = makeNoise(seed);
-    for (let k = 0; k < N * N; k++) {
-      const i = k % N, j = (k / N) | 0;
-      let g = t[L[k]];
-      if (L[k]) g = g * (.9 + nz(i / 40, j / 40) * .2) + (Math.random() - .5) * 18;
-      im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = g; im.data[k * 4 + 3] = 255;
-    }
+  const TONE = { t1: [0, 190, 205, 140, 38, 112, 128, 62], t1ce: [0, 200, 200, 138, 42, 116, 250, 50], t2: [0, 80, 105, 150, 245, 222, 178, 236], flair: [0, 70, 118, 150, 26, 248, 205, 140] };
+  function render(L, n, mod) {
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), tn = TONE[mod], nz = makeNoise(7);
+    for (let k = 0; k < n * n; k++) { let g = tn[L[k]]; if (L[k]) g = g * (.9 + nz((k % n) / (n / 6), ((k / n) | 0) / (n / 6)) * .2) + (Math.random() - .5) * 16; im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = g; im.data[k * 4 + 3] = L[k] ? 255 : 0; }
     x.putImageData(im, 0, 0);
-    const s = document.createElement('canvas'); s.width = s.height = N; const sx = s.getContext('2d');
-    sx.filter = 'blur(1.1px)'; sx.drawImage(c, 0, 0); return s;
+    const o = document.createElement('canvas'); o.width = o.height = n; const ox = o.getContext('2d'); ox.filter = `blur(${n / 230}px)`; ox.drawImage(c, 0, 0); return o;
   }
-  const COL = { 5: [47, 211, 143], 6: [255, 201, 64], 7: [255, 90, 95] };
-  function overlay(L, alpha = .38) {
-    const c = document.createElement('canvas'); c.width = c.height = N;
-    const x = c.getContext('2d'), im = x.createImageData(N, N);
-    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-      const k = j * N + i, l = L[k]; if (l < 5) continue;
-      const e = L[k - 1] !== l || L[k + 1] !== l || L[k - N] !== l || L[k + N] !== l;
-      const [r, g, b] = COL[l]; im.data.set([r, g, b, e ? 255 : alpha * 255], k * 4);
-    }
+  const COL = { 5: [48, 209, 88], 6: [255, 214, 10], 7: [255, 55, 95] };
+  function overlay(L, n, a = .45) {
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n);
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i, l = L[k]; if (l < 5) continue;
+      const e = L[k - 1] !== l || L[k + 1] !== l || L[k - n] !== l || L[k + n] !== l; im.data.set([...COL[l], e ? 255 : a * 255], k * 4); }
     x.putImageData(im, 0, 0); return c;
   }
+  const put = (canvas, ...layers) => { const s = canvas.width = canvas.height = canvas.clientWidth * Math.min(devicePixelRatio || 1, 2) || 256; const x = canvas.getContext('2d'); layers.forEach(l => l && x.drawImage(l, 0, 0, s, s)); };
 
-  const GT = buildLabels(), PR = buildLabels({ pred: true });
-  function contour(L) { const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N);
-    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i, a = L[k] >= 5; if (a && (L[k - 1] < 5 || L[k + 1] < 5 || L[k - N] < 5 || L[k + N] < 5)) im.data.set([255, 255, 255, 255], k * 4); }
-    x.putImageData(im, 0, 0); return c; }
-  const gtLine = contour(GT);
-  const imgs = {}; ['t1', 't1ce', 't2', 'flair'].forEach(m => imgs[m] = render(GT, m));
-  const ovPred = overlay(PR);
+  /* ---------- 1 · hero brain stack ---------- */
+  const brain = $('#brain'), NS = innerWidth < 700 ? 16 : 22, mid = (NS - 1) / 2;
+  const stackEl = document.createElement('div'); stackEl.className = 'brain__stack'; brain.appendChild(stackEl);
+  const slices = [];
+  for (let i = 0; i < NS; i++) {
+    const z = (i / (NS - 1)) * 2 - 1, b = Math.sqrt(Math.max(0, 1 - z * z * .82)), t = Math.sqrt(Math.max(0, 1 - ((z - .1) / .5) ** 2));
+    const L = labels(128, { b, t, seed: 3 + (i % 4) });
+    const el = document.createElement('div'); el.className = 'slice';
+    const base = render(L, 128, 'flair'); base.className = 'base';
+    el.appendChild(base);
+    let ov = null; if (t > .05) { ov = overlay(L, 128); ov.className = 'ov'; el.appendChild(ov); }
+    stackEl.appendChild(el); slices.push({ el, z, ov, i });
+  }
 
-  /* ---------- hero lens ---------- */
-  const stage = $('#stage'), cv = $('#scan'), ctx = cv.getContext('2d'), ro = $('#readout'), diceEl = $('#dice'), diceLab = $('#diceLabel');
-  let mod = 'flair', W = 0, dpr = 1, lens = { x: .62, y: .44, on: false }, target = { x: .62, y: .44 }, lastMove = 0;
-  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; cv.width = cv.height = W * dpr; draw(); }
-  function diceAt(cx, cy, r) {
-    let p = 0, g = 0, pg = 0; const r2 = r * r;
-    for (let j = Math.max(0, cy - r | 0); j < Math.min(N, cy + r + 1); j++) for (let i = Math.max(0, cx - r | 0); i < Math.min(N, cx + r + 1); i++) {
-      if ((i - cx) ** 2 + (j - cy) ** 2 > r2) continue; const k = j * N + i, a = PR[k] >= 5, b = GT[k] >= 5; p += a; g += b; pg += a && b;
-    }
-    return g + p < 30 ? null : (2 * pg) / (p + g);
+  /* ---------- 3 · missing sequence assets ---------- */
+  const GT = labels(256), PR = labels(256, { pred: true }), PR2 = labels(256, { pred: true, t: .93 });
+  const big = { flair: render(GT, 256, 'flair'), t2: render(GT, 256, 't2'), t1: render(GT, 256, 't1'), t1ce: render(GT, 256, 't1ce') };
+  const ovPR = overlay(PR, 256), ovPR2 = overlay(PR2, 256);
+  const drawSeq = () => $$('#seqrow canvas').forEach(c => put(c, big[c.dataset.m]));
+  let flairGone = null;
+  function drawPanes(gone) {
+    if (gone === flairGone) return; flairGone = gone;
+    const img = gone ? big.t2 : big.flair;
+    put($('#pBase'), img, gone ? null : ovPR); put($('#pDrop'), img, gone ? ovPR2 : ovPR);
+    const bt = $('#baseTxt'); bt.textContent = gone ? 'No tumor found' : 'Tumor found'; bt.className = gone ? 'bad' : '';
   }
-  function draw() {
-    const S = W * dpr; if (!S) return;
-    ctx.imageSmoothingEnabled = true; ctx.clearRect(0, 0, S, S); ctx.drawImage(imgs[mod], 0, 0, S, S);
-    const R = Math.max(70, W * .2) * dpr, Z = 1.45, lx = lens.x * S, ly = lens.y * S;
-    ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI * 2); ctx.clip();
-    ctx.translate(lx, ly); ctx.scale(Z, Z); ctx.translate(-lx, -ly);
-    ctx.drawImage(imgs[mod], 0, 0, S, S); ctx.drawImage(ovPred, 0, 0, S, S); ctx.drawImage(gtLine, 0, 0, S, S); ctx.restore();
-    ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI * 2); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(233,237,242,.9)'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(lx, ly, R + 6 * dpr, -.6, .6); ctx.strokeStyle = 'rgba(255,201,64,.9)'; ctx.lineWidth = 3 * dpr; ctx.stroke();
-    const d = diceAt(lens.x * N, lens.y * N, (R / Z) / S * N);
-    diceEl.textContent = d == null ? 'No tumor' : d.toFixed(2); diceLab.textContent = d == null ? 'in this area' : 'Dice in lens';
-    const rx = Math.min(W - 120, lens.x * W + R / dpr * .72), ry = Math.max(6, lens.y * W - R / dpr * .95);
-    ro.style.transform = `translate(${rx}px,${ry}px)`; ro.classList.add('on');
-  }
-  const pt = e => { const r = stage.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
-  stage.addEventListener('pointermove', e => { target = pt(e); lastMove = performance.now(); });
-  stage.addEventListener('pointerdown', e => { target = pt(e); lastMove = performance.now(); });
-  let t0 = performance.now();
-  function tick(t) {
-    if (!reduce && t - lastMove > 2600) { const a = (t - t0) / 2600; target = { x: .66 + Math.cos(a) * .2, y: .44 + Math.sin(a) * .2 }; }
-    const k = reduce ? 1 : .18, nx = lens.x + (target.x - lens.x) * k, ny = lens.y + (target.y - lens.y) * k;
-    if (Math.abs(nx - lens.x) + Math.abs(ny - lens.y) > .0004) { lens.x = nx; lens.y = ny; draw(); }
-    requestAnimationFrame(tick);
-  }
-  $$('.chip').forEach(b => b.addEventListener('click', () => { mod = b.dataset.mod; $$('.chip').forEach(x => x.classList.toggle('is-on', x === b)); draw(); }));
-  new ResizeObserver(size).observe(stage);
-  requestAnimationFrame(tick);
+  const dots = $('#dots'); dots.innerHTML = '<i></i>'.repeat(95); const dotEls = $$('i', dots);
+  const order = []; { let s = 5; const seen = new Set(); while (order.length < 47) { s = (s * 16807) % 2147483647; const k = s % 95; if (!seen.has(k)) { seen.add(k); order.push(k); } } }
 
-  /* ---------- Figure 1: missing FLAIR ---------- */
-  const cB = $('#cBase'), cD = $('#cDrop'), dots = $('#dots'), dotsCap = $('#dotsCap');
-  const ovPredSmall = overlay(buildLabels({ pred: true, tScale: .93 }), .42);
-  const ovFull = overlay(PR, .42);
-  // 95 patients; 47 marked as missed (positions are illustrative, the count is measured)
-  const missSet = new Set(); { let s = 5; while (missSet.size < 47) { s = (s * 16807) % 2147483647; missSet.add(s % 95); } }
-  dots.innerHTML = Array.from({ length: 95 }, () => '<i></i>').join('');
-  const dotEls = $$('i', dots);
-  let flair = true;
-  function drawPanel(c, withMask, ov) {
-    const s = c.clientWidth * dpr; if (!s) return; c.width = c.height = s; const x = c.getContext('2d');
-    x.drawImage(imgs[flair ? 'flair' : 't2'], 0, 0, s, s); if (withMask) x.drawImage(ov, 0, 0, s, s);
+  /* ---------- 4 · bento field ---------- */
+  function drawField() {
+    const c = $('#field'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2); c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d');
+    let s = 21; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const nz = makeNoise(77);
+    const F = 200, off = document.createElement('canvas'); off.width = off.height = F; const ox = off.getContext('2d'), im = ox.createImageData(F, F), fld = new Uint8Array(F * F);
+    const blob = (cx, cy, rad, l) => { for (let j = cy - rad; j <= cy + rad; j++) for (let i = cx - rad; i <= cx + rad; i++) if (i >= 0 && j >= 0 && i < F && j < F && (i - cx) ** 2 + (j - cy) ** 2 <= rad * rad * (.75 + r() * .5)) fld[j * F + i] = l; };
+    for (let row = 14; row < F; row += 36) for (let q = 6 + r() * 8; q < F; q += 13 + r() * 5) for (let l = 0; l < 4; l++) blob(q + (r() - .5) * 9 | 0, row + (r() - .5) * 9 | 0, 2 + r() * 3 | 0, 1);
+    for (let k = 0; k < 60; k++) blob(r() * F | 0, r() * F | 0, 2 + r() * 2 | 0, r() > .5 ? 2 : 3);
+    const C = [[34, 18, 40], [41, 151, 255], [191, 90, 242], [255, 55, 95]];
+    for (let k = 0; k < F * F; k++) { const v = .8 + nz((k % F) / 12, ((k / F) | 0) / 12) * .4; im.data.set([...C[fld[k]].map(q => q * v), 255], k * 4); }
+    ox.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; const S = Math.max(c.width, c.height); x.drawImage(off, (c.width - S) / 2, (c.height - S) / 2, S, S);
   }
-  function fig1() {
-    drawPanel(cB, flair, ovFull); drawPanel(cD, true, flair ? ovFull : ovPredSmall);
-    $('#flairTag').classList.toggle('off', !flair);
-    const bn = $('#baseNote'); bn.textContent = flair ? 'Finds the tumor' : 'Finds nothing in this example'; bn.className = flair ? '' : 'bad';
-    $('#dropNote').textContent = flair ? 'Finds the tumor' : 'Still outlines the tumor';
-    dotEls.forEach((d, i) => { d.className = flair ? '' : (missSet.has(i) ? 'miss' : 'hit'); d.style.transitionDelay = reduce ? '0s' : (i * 6) + 'ms'; });
-    dotsCap.innerHTML = flair ? 'Each dot is one BraTS-Africa patient. Switch to <em>FLAIR missing</em> to see where the baseline fails.'
-      : 'Without FLAIR, the baseline found <strong>no tumor in 47 of 95</strong> African patients. Dot positions are illustrative.';
+
+  /* ---------- scroll engine ---------- */
+  const pins = $$('[data-pin]');
+  const prog = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+  const seg = (p, a, b, f = .05, last = false) => clamp((p - a) / f) * (last ? 1 : 1 - clamp((p - b) / f));
+  const lines = $$('.hero__line'), sub = $('.hero__sub'), hint = $('.hero__hint');
+  const nums = $$('.num'), heads = $$('.mh'), flairFig = $('.seqrow .flair'), panes = $('#panes'), gain = $('#gain');
+
+  function frame() {
+    const W = brain.clientWidth;
+    // hero
+    let p = reduce ? .7 : prog(pins[0]);
+    const turn = ease(clamp(p / .5)), spread = ease(clamp((p - .08) / .5));
+    stackEl.style.transform = `rotateX(${lerp(0, 62, turn)}deg) rotateZ(${lerp(0, -30, turn)}deg) scale(${lerp(1, .86, turn)})`;
+    const gap = W * lerp(.002, .02, spread), ovO = clamp((p - .5) / .15), peel = ease(clamp((p - .5) / .18));
+    slices.forEach(s => {
+      s.el.style.transform = `translateZ(${(s.i - mid) * gap}px)`;
+      let op = Math.abs(s.i - mid) < 1 ? 1 : clamp((p - .04 - Math.abs(s.i - mid) / NS * .3) / .08);
+      if (s.z > .2) op *= 1 - peel * .88;
+      s.el.style.opacity = op;
+      if (s.ov) s.ov.style.opacity = ovO;
+    });
+    lines[0].style.opacity = 1 - clamp((p - .1) / .1); lines[0].style.transform = `translateY(${-clamp((p - .1) / .1) * 40}px)`;
+    const o1 = seg(p, .28, .56), o2 = seg(p, .64, 1, .06, true);
+    lines[1].style.opacity = o1; lines[1].style.transform = `translateY(${(1 - o1) * 30}px)`;
+    lines[2].style.opacity = o2; lines[2].style.transform = `translateY(${(1 - o2) * 30}px)`;
+    sub.style.opacity = hint.style.opacity = 1 - clamp(p / .06);
+
+    // numbers
+    p = prog(pins[1]);
+    nums.forEach((el, k) => { const c = .2 + k * .3, d = (p - c) / .3, o = reduce ? (k === 0 ? 1 : 0) : 1 - clamp((Math.abs(d) - .3) / .22);
+      el.style.opacity = o; el.style.transform = `translateY(${-d * 70}px) scale(${1 - Math.abs(d) * .12})`; });
+
+    // missing sequence
+    p = prog(pins[2]);
+    const hs = [[0, .22], [.24, .48], [.5, .74], [.76, 1]];
+    heads.forEach((h, k) => { const o = k === 0 ? 1 - clamp((p - .22) / .05) : seg(p, hs[k][0], hs[k][1], .05, k === 3); h.style.opacity = o; h.style.transform = `translateY(${(1 - o) * 24}px)`; });
+    const f = clamp((p - .26) / .12);
+    flairFig.style.transform = `translateY(${f * 140}px) rotate(${f * 28}deg)`; flairFig.style.opacity = 1 - f;
+    drawPanes(f > .5);
+    const po = 1 - clamp((p - .48) / .05); panes.style.opacity = po; panes.style.transform = `scale(${.96 + po * .04})`;
+    dots.style.opacity = seg(p, .5, .74);
+    const nMiss = Math.round(clamp((p - .53) / .16) * 47); dotEls.forEach((d, i) => d.classList.remove('miss')); for (let k = 0; k < nMiss; k++) dotEls[order[k]].classList.add('miss');
+    const go = clamp((p - .78) / .06); gain.style.opacity = go; gain.style.transform = `translateY(${(1 - go) * 40}px)`;
+
+    requestAnimationFrame(frame);
   }
-  $$('[data-flair]').forEach(b => b.addEventListener('click', () => { flair = b.dataset.flair === '1'; $$('[data-flair]').forEach(x => x.classList.toggle('is-on', x === b)); fig1(); }));
-  new ResizeObserver(fig1).observe(cB);
 
-  /* ---------- Figure 2: slice stack ---------- */
-  const stackImgs = [.82, 1, .9].map((sc, i) => { const l = buildLabels({ seed: 3 + i, tScale: sc }); const im = render(l, 't1ce', 7 + i); const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.drawImage(im, 0, 0); if (i === 1) x.drawImage(overlay(l, .3), 0, 0); return c; });
-  ['s0', 's1', 's2'].forEach((id, i) => { const c = $('#' + id); c.width = c.height = N; c.getContext('2d').drawImage(stackImgs[i], 0, 0); });
-  const stack = $('#stack');
-  new IntersectionObserver(es => es.forEach(e => stack.classList.toggle('open', e.isIntersecting && matchMedia('(hover: none)').matches)), { threshold: .6 }).observe(stack);
+  /* ---------- reveal tiles ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+  $$('.tile').forEach((t, i) => { t.style.transitionDelay = (i % 4) * 80 + 'ms'; io.observe(t); });
 
-  /* ---------- Figure 3: multispectral field ---------- */
-  const F = 220, field = new Uint8Array(F * F); // 0 soil, 1 maize, 2 weed A, 3 weed B
-  { let s = 21; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const blob = (cx, cy, rad, lab) => { for (let j = cy - rad; j <= cy + rad; j++) for (let i = cx - rad; i <= cx + rad; i++) if (i >= 0 && j >= 0 && i < F && j < F && (i - cx) ** 2 + (j - cy) ** 2 <= rad * rad * (.75 + r() * .5)) field[j * F + i] = lab; };
-    for (let row = 18; row < F; row += 44) for (let x = 8 + r() * 10; x < F; x += 15 + r() * 6) { const c = row + (r() - .5) * 4; for (let l = 0; l < 4; l++) blob(x + (r() - .5) * 10 | 0, c + (r() - .5) * 10 | 0, 3 + r() * 3 | 0, 1); }
-    for (let n = 0; n < 70; n++) blob(r() * F | 0, r() * F | 0, 2 + r() * 3 | 0, r() > .5 ? 2 : 3); }
-  const nf = makeNoise(77), cF = $('#cField');
-  const BAND = {
-    rgb: [[118, 92, 64], [58, 128, 48], [86, 142, 54], [98, 120, 44]],
-    re: [[70, 70, 70], [170, 170, 170], [150, 150, 150], [140, 140, 140]],
-    nir: [[60, 40, 40], [250, 70, 70], [230, 80, 80], [215, 90, 90]]
-  };
-  const MASK = [null, [63, 208, 201], [255, 201, 64], [255, 90, 95]];
-  let band = 'rgb', showMask = false;
-  function fig3() {
-    const c = document.createElement('canvas'); c.width = c.height = F; const x = c.getContext('2d'), im = x.createImageData(F, F);
-    for (let k = 0; k < F * F; k++) { const i = k % F, j = (k / F) | 0, l = field[k], v = .85 + nf(i / 14, j / 14) * .3;
-      let [r, g, b] = BAND[band][l].map(q => q * v);
-      if (showMask && l) { const m = MASK[l]; r = r * .35 + m[0] * .65; g = g * .35 + m[1] * .65; b = b * .35 + m[2] * .65; }
-      im.data.set([r, g, b, 255], k * 4); }
-    x.putImageData(im, 0, 0);
-    const s = cF.clientWidth * dpr; cF.width = cF.height = s; const fx = cF.getContext('2d'); fx.imageSmoothingEnabled = true; fx.drawImage(c, 0, 0, s, s);
-  }
-  $$('[data-band]').forEach(b => b.addEventListener('click', () => { band = b.dataset.band; $$('[data-band]').forEach(x => x.classList.toggle('is-on', x === b)); fig3(); }));
-  $('#maskBtn').addEventListener('click', e => { showMask = !showMask; e.currentTarget.setAttribute('aria-pressed', showMask); fig3(); });
-  new ResizeObserver(fig3).observe(cF);
-
-  /* ---------- publications filter ---------- */
-  $$('[data-filter]').forEach(t => t.addEventListener('click', () => {
-    $$('[data-filter]').forEach(x => x.classList.toggle('is-on', x === t));
-    $$('.pub').forEach(p => p.classList.toggle('is-hidden', !(t.dataset.filter === 'all' || p.dataset.type === t.dataset.filter)));
-  }));
+  /* ---------- carousel ---------- */
+  const track = $('#track'), step = () => track.querySelector('.card').offsetWidth + 18;
+  $('#prev').addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+  $('#next').addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') track.scrollBy({ left: step(), behavior: 'smooth' }); if (e.key === 'ArrowLeft') track.scrollBy({ left: -step(), behavior: 'smooth' }); });
+  track.tabIndex = 0;
 
   /* ---------- nav ---------- */
-  const nav = $('#nav'), links = $$('.nav__links a');
   $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
-  links.forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-open')));
-  const secs = links.map(a => $(a.getAttribute('href')));
-  addEventListener('scroll', () => {
-    nav.classList.toggle('is-scrolled', scrollY > 30);
-    let a = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .4) a = i; });
-    links.forEach((l, i) => l.classList.toggle('is-active', i === a));
-  }, { passive: true });
+  $$('.nav__links a').forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-open')));
+
+  /* ---------- go ---------- */
+  const redraw = () => { drawSeq(); flairGone = null; drawField(); };
+  addEventListener('resize', redraw);
+  redraw();
+  requestAnimationFrame(frame);
 }
