@@ -183,7 +183,7 @@ td.res .count{font:inherit;font-variant-numeric:tabular-nums}
 .contact__lead{font:700 clamp(30px,4vw,54px)/1.12 var(--display);max-width:18em;margin:0 auto;text-wrap:balance}
 .contact__mail{display:inline-block;margin-top:34px;font:700 clamp(28px,4.6vw,64px)/1 var(--display);text-decoration:none;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere;padding-bottom:8px;border-bottom:2px solid rgba(255,207,122,.5);transition:border-color .3s}
 .contact__mail:hover{border-color:var(--gold)}
-.contact__links{display:flex;justify-content:center;gap:24px;margin-top:28px}
+.contact__links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 24px;margin-top:28px}
 .contact__links a{color:var(--ink)}
 .footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:20px var(--pad);background:#170f30;color:var(--mute);font-size:13px}
 
