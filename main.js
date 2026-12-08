@@ -13,7 +13,7 @@
   const box = $('#heroType'), h1 = $('#headline'), cv = $('#mask'), ctx = cv.getContext('2d'), hint = $('#hint');
   h1.innerHTML = h1.textContent.split(' ').map(w => `<span class="w">${w}</span>`).join(' ');
   const SAK = css('--sakura'), CYA = css('--cyan'), GOLD = css('--gold');
-  if (coarse) { hint.textContent = 'Tap the headline to segment it.'; $('#workHint').textContent = 'Three research models and four tools, each with a small moving preview.'; }
+  if (coarse) { hint.textContent = 'Tap the headline to segment it.'; $('#workHint').textContent = 'Three research models and three tools, each with a small moving preview.'; }
   let C = 10, gw = 0, gh = 0, inside = null, edge = null, energy = null, dpr = 1;
   function build() {
     const r = box.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
