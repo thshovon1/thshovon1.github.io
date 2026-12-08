@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; manifest-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Shovon · Medical image segmentation</title>
 <meta name="claude:search" content="A premium personal website for a lecturer who researches brain tumor segmentation and builds software and hardware. A calm dusk scene with a pink moon over still water opens the page, and the headline is segmented under the cursor like a pixel mask. Scrolling reveals big gradient numbers, a story where a missing MRI sequence drops away, an index of things he has built with animated previews, a results table, a publication carousel and a contact section at dawn. Night navy with sakura pink, cyan and gold.">
 <meta name="description" content="S M Tanvir Hassan Shovon, Lecturer in EEE at AIUB. Small deep networks for medical image segmentation, tested on hospitals they have never seen.">
@@ -45,7 +47,9 @@
     <svg class="hills hills--far" data-depth=".12" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 170C120 120 240 96 380 130S640 92 760 118 1020 80 1160 112 1340 104 1440 128V220H0Z"/></svg>
     <svg class="hills hills--near" data-depth=".2" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 190C160 150 300 168 460 150S760 176 920 156 1220 170 1440 150V220H0Z"/></svg>
     <div class="water"><div class="reflect" data-depth=".25"></div><div class="ripples"></div></div>
+    <canvas class="battle" id="battle"></canvas>
   </div>
+  <div class="battle__end" id="battleEnd" aria-live="polite"><p>Noise loses. The signal stays.</p><button type="button" id="replay">Watch again</button></div>
 
   <div class="hero__inner">
     <div class="hero__type" id="heroType">
@@ -122,17 +126,17 @@
 <section class="results" id="results">
   <h2>Results I can defend</h2>
   <p class="results__intro">Every number comes from a held-out or external test set, reported with its spread.</p>
-  <div class="glass scroll">
-    <table>
-      <thead><tr><th>Study</th><th>Tested on</th><th class="num">Result</th><th>Spread</th></tr></thead>
+  <div class="glass">
+    <table class="rtable" id="rtable">
+      <thead><tr><th>Study</th><th>Tested on</th><th class="res">Result</th><th>Spread</th></tr></thead>
       <tbody>
-        <tr><td>Decoder-free 2.5D CNN</td><td>BraTS 2021, 150 held-out patients</td><td class="num">0.8897 Dice</td><td>±0.0026 over three seeds</td></tr>
-        <tr><td>Same model, speed</td><td>One RTX 4060 Ti</td><td class="num">0.66 s</td><td>per volume, 264.5 slices/s</td></tr>
-        <tr><td>Modality dropout, one sequence missing</td><td>BraTS-Africa, 95 patients, 1.5 T</td><td class="num">+0.278 Dice</td><td>95% CI 0.261–0.294</td></tr>
-        <tr><td>Modality dropout, one sequence missing</td><td>RHUH-GBM, 40 patients</td><td class="num">+0.180 Dice</td><td>external, untuned</td></tr>
-        <tr><td>Baseline without FLAIR</td><td>BraTS-Africa</td><td class="num">47 of 95</td><td>patients with no tumor found</td></tr>
-        <tr><td>HVS-Net, 3 classes</td><td>WeedsGalore, official split</td><td class="num">87.03 mIoU</td><td>±0.09; best published single run 85.42</td></tr>
-        <tr><td>HVS-Net, 6 classes</td><td>WeedsGalore, official split</td><td class="num">62.01 mIoU</td><td>±0.25; best published single run 60.00</td></tr>
+        <tr><td data-l="Study">Decoder-free 2.5D CNN</td><td data-l="Tested on">BraTS 2021, 150 held-out patients</td><td data-l="Result" class="res"><b class="count" data-to="0.8897" data-dec="4">0.8897</b> Dice</td><td data-l="Spread">±0.0026 over three seeds</td></tr>
+        <tr><td data-l="Study">Same model, speed</td><td data-l="Tested on">One RTX 4060 Ti</td><td data-l="Result" class="res"><b class="count" data-to="0.66" data-dec="2">0.66</b> s</td><td data-l="Spread">per volume, 264.5 slices/s</td></tr>
+        <tr><td data-l="Study">Modality dropout, one sequence missing</td><td data-l="Tested on">BraTS-Africa, 95 patients, 1.5 T</td><td data-l="Result" class="res">+<b class="count" data-to="0.278" data-dec="3">0.278</b> Dice</td><td data-l="Spread">95% CI 0.261–0.294</td></tr>
+        <tr><td data-l="Study">Modality dropout, one sequence missing</td><td data-l="Tested on">RHUH-GBM, 40 patients</td><td data-l="Result" class="res">+<b class="count" data-to="0.180" data-dec="3">0.180</b> Dice</td><td data-l="Spread">external, untuned</td></tr>
+        <tr><td data-l="Study">Baseline without FLAIR</td><td data-l="Tested on">BraTS-Africa</td><td data-l="Result" class="res"><b class="count" data-to="47" data-dec="0">47</b> of 95</td><td data-l="Spread">patients with no tumor found</td></tr>
+        <tr><td data-l="Study">HVS-Net, 3 classes</td><td data-l="Tested on">WeedsGalore, official split</td><td data-l="Result" class="res"><b class="count" data-to="87.03" data-dec="2">87.03</b> mIoU</td><td data-l="Spread">±0.09; best published single run 85.42</td></tr>
+        <tr><td data-l="Study">HVS-Net, 6 classes</td><td data-l="Tested on">WeedsGalore, official split</td><td data-l="Result" class="res"><b class="count" data-to="62.01" data-dec="2">62.01</b> mIoU</td><td data-l="Spread">±0.25; best published single run 60.00</td></tr>
       </tbody>
     </table>
   </div>

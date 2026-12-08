@@ -86,9 +86,9 @@ body.menu-open .nav__burger span:last-child{transform:translateY(-3.5px) rotate(
 .pin__label{position:absolute;top:calc(76px + 7vh);color:var(--mute);font-size:clamp(16px,1.4vw,19px);text-align:center;padding:0 var(--pad)}
 .pin__foot{position:absolute;bottom:4vh;max-width:760px;text-align:center;color:var(--mute);font-size:13px;padding:0 var(--pad)}
 .nums{position:relative;width:100%;height:46vh;display:grid;place-items:center}
-.num{position:absolute;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;will-change:opacity,transform}
-.num b{font:800 clamp(92px,19vw,260px)/1 var(--display);letter-spacing:-.04em}
-.num span{margin-top:18px;font-size:clamp(18px,2vw,24px);color:var(--soft);line-height:1.3}
+.nums .num{position:absolute;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;will-change:opacity,transform}
+.nums .num b{font:800 clamp(92px,19vw,260px)/1 var(--display);letter-spacing:-.04em}
+.nums .num span{margin-top:18px;font-size:clamp(18px,2vw,24px);color:var(--soft);line-height:1.3}
 
 .pin--miss .pin__in{background:radial-gradient(ellipse 60% 40% at 50% 60%,rgba(125,249,255,.07),transparent 70%),var(--night)}
 .miss__heads{position:absolute;top:calc(76px + 6vh);left:0;right:0;height:16vh}
@@ -135,14 +135,19 @@ body.menu-open .nav__burger span:last-child{transform:translateY(-3.5px) rotate(
 .results{padding-top:clamp(70px,10vw,120px);padding-bottom:clamp(70px,10vw,120px)}
 .results__intro{color:var(--mute);margin:10px 0 28px}
 .glass{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:24px;padding:10px clamp(16px,3vw,32px)}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}
+.rtable th:nth-child(1){width:30%}.rtable th:nth-child(2){width:27%}.rtable th:nth-child(3){width:17%}.rtable th:nth-child(4){width:26%}
 th{text-align:left;font-weight:500;font-size:14px;color:var(--mute);padding:18px 16px 12px 0;border-bottom:1px solid rgba(236,232,246,.3)}
 td{padding:16px 16px 16px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
 tr:last-child td{border-bottom:0}
 td:first-child{color:var(--ink);font-weight:500}
-.num{text-align:right;white-space:nowrap}
-td.num{font:700 21px var(--display);color:var(--gold)}
+.res{text-align:right;white-space:nowrap}
+td.res{font:700 21px var(--display);color:var(--gold);padding-right:24px}
+td.res .count{font:inherit;font-variant-numeric:tabular-nums}
+.rtable tbody tr{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rtable.in tbody tr{opacity:1;transform:none}
+.rtable.in tbody tr:nth-child(2){transition-delay:.06s}.rtable.in tbody tr:nth-child(3){transition-delay:.12s}.rtable.in tbody tr:nth-child(4){transition-delay:.18s}.rtable.in tbody tr:nth-child(5){transition-delay:.24s}.rtable.in tbody tr:nth-child(6){transition-delay:.3s}.rtable.in tbody tr:nth-child(7){transition-delay:.36s}
+.rtable tbody tr:hover td{color:var(--ink)}
 
 /* papers */
 .papers{padding:clamp(70px,10vw,120px) 0}
@@ -215,8 +220,6 @@ td.num{font:700 21px var(--display);color:var(--gold)}
   .panes canvas{width:100%}
   .dots{grid-template-columns:repeat(19,3.3vw);gap:1.3vw}
   .arrows{display:none}
-  table{font-size:14px}
-  td.num{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -226,3 +229,29 @@ td.num{font:700 21px var(--display);color:var(--gold)}
 .results,.papers,.about{content-visibility:auto;contain-intrinsic-size:auto 900px}
 .hero{contain:paint}
 @media (hover:none),(pointer:coarse){.nav.solid{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(7,10,24,.95)}.btn--glass{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* results table on phones: one card per row, no sideways scrolling */
+@media (max-width:700px){
+  .rtable,.rtable tbody,.rtable tr,.rtable td{display:block;width:auto}
+  .rtable thead{display:none}
+  .rtable tr{padding:14px 0;border-bottom:1px solid var(--line)}
+  .rtable tr:last-child{border-bottom:0}
+  .rtable td{border:0;padding:3px 0;text-align:left;white-space:normal;font-size:15px}
+  .rtable td::before{content:attr(data-l);display:block;font:500 12px var(--text);color:var(--mute)}
+  .rtable td:first-child::before{display:none}
+  .rtable td.res{font-size:24px;padding-right:0}
+}
+
+/* preview animation delays (no inline styles, for the security policy) */
+.d1{animation-delay:.23s}.d2{animation-delay:.46s}.d3{animation-delay:.69s}.d4{animation-delay:.92s}.d5{animation-delay:1.15s}.d6{animation-delay:1.38s}.d7{animation-delay:1.61s}.d8{animation-delay:1.84s}
+
+/* the battle at dusk */
+.battle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.battle__end{position:absolute;left:0;right:0;bottom:5vh;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .9s var(--ease),transform .9s var(--ease);pointer-events:none}
+.battle__end.on{opacity:1;transform:none;pointer-events:auto}
+.battle__end p{font:700 clamp(20px,2.4vw,30px) var(--display);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.battle__end button{min-height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(236,232,246,.3);background:rgba(7,10,24,.4);font-size:13px;color:var(--soft);transition:border-color .2s,color .2s}
+.battle__end button:hover{border-color:var(--sakura);color:var(--ink)}
+@media (max-width:760px){.battle__end{bottom:3vh}}
+.rtable th:nth-child(4),.rtable td:nth-child(4){padding-left:22px}
+@media (max-width:700px){.rtable td:nth-child(4){padding-left:0}}
