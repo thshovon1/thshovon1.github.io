@@ -103,7 +103,8 @@
     shot: `<rect x="40" y="36" width="140" height="90" rx="8" fill="#1d1a44"/><g fill="#4a3f7a"><rect x="54" y="52" width="70" height="8" rx="4"/><rect x="54" y="68" width="110" height="6" rx="3"/><rect x="54" y="82" width="96" height="6" rx="3"/></g><rect x="54" y="96" width="60" height="16" rx="4" fill="#ffcf7a"/><g class="a-snap" fill="none" stroke="#7df9ff" stroke-width="4" stroke-linecap="round"><path d="M34 48V30h18"/><path d="M168 30h18v18"/><path d="M186 114v18h-18"/><path d="M52 132H34v-18"/></g><rect class="a-flash" x="0" y="0" width="220" height="160" fill="#ece8f6"/>`,
     print: `<rect x="40" y="30" width="140" height="44" rx="8" fill="#4a3f7a"/><rect x="56" y="60" width="108" height="6" rx="3" fill="#070a18"/><g class="a-print"><rect x="62" y="62" width="96" height="78" rx="3" fill="#ece8f6"/><rect x="72" y="74" width="40" height="18" rx="2" fill="none" stroke="#ff8fb1" stroke-width="2"/><g fill="#c9c4dc"><rect x="72" y="100" width="76" height="4"/><rect x="72" y="110" width="76" height="4"/><rect x="72" y="120" width="60" height="4"/></g></g><circle cx="164" cy="44" r="4" fill="#7df9ff"/>`,
   };
-  const svg = k => `<svg viewBox="0 0 220 160" aria-hidden="true">${P[k]}</svg>`;
+  const ICON = { reel: 'assets/icons/reel-catcher.png', print: 'assets/icons/invigilo.png' };
+  const svg = k => ICON[k] ? `<div class="peek__app"><img src="${ICON[k]}" width="128" height="128" alt=""></div>` : `<svg viewBox="0 0 220 160" aria-hidden="true">${P[k]}</svg>`;
   const peek = $('#peek');
   $$('.row').forEach(row => { const k = row.dataset.p, inl = document.createElement('div'); inl.className = 'inline-peek'; inl.innerHTML = svg(k); row.appendChild(inl);
     row.addEventListener('pointerenter', () => { if (coarse) return; peek.innerHTML = svg(k); peek.classList.add('on'); });
@@ -128,7 +129,7 @@
     const s = sy > 40; if (s !== solid) { solid = s; nav.classList.toggle('solid', s); }
     if (inHero && !reduce) { const tx = coarse ? 0 : mouse.nx, ty = coarse ? 0 : mouse.ny; if (Math.abs(tx - px) + Math.abs(ty - py) > .0005 || sy !== frame.sy) { px += (tx - px) * .06; py += (ty - py) * .06; depth.forEach(el => { const d = +el.dataset.depth; el.style.transform = `translate3d(${(-px * d * 80).toFixed(1)}px,${(-py * d * 30 + sy * d * .35).toFixed(1)}px,0)`; }); } }
     frame.sy = sy;
-    if (peekOn()) { pkx += (mouse.x + 280 - pkx) * .18; pky += (mouse.y - 100 - pky) * .18; peek.style.transform = `translate3d(${Math.min(innerWidth - 125, pkx)}px,${pky}px,0) translate(-50%,-50%)`; }
+    if (peekOn()) { pkx += ((mouse.x > innerWidth * .55 ? mouse.x - 280 : mouse.x + 280) - pkx) * .18; pky += (mouse.y - 100 - pky) * .18; peek.style.transform = `translate3d(${Math.min(innerWidth - 125, pkx)}px,${pky}px,0) translate(-50%,-50%)`; }
     if (vis.get(pins[0])) { const p = prog(0);
       nums.forEach((el, k) => { const c = .2 + k * .3, d = (p - c) / .3, o = reduce ? (k === 1 ? 1 : 0) : 1 - clamp((Math.abs(d) - .3) / .22); el.style.opacity = o.toFixed(3); el.style.transform = `translate3d(0,${(-d * 70).toFixed(1)}px,0) scale(${(1 - Math.abs(d) * .12).toFixed(3)})`; }); }
     if (vis.get(pins[1])) { const p = prog(1), hs = [[0, .22], [.24, .48], [.5, .74], [.76, 1]];
