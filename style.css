@@ -245,14 +245,11 @@ td.res .count{font:inherit;font-variant-numeric:tabular-nums}
 /* preview animation delays (no inline styles, for the security policy) */
 .d1{animation-delay:.23s}.d2{animation-delay:.46s}.d3{animation-delay:.69s}.d4{animation-delay:.92s}.d5{animation-delay:1.15s}.d6{animation-delay:1.38s}.d7{animation-delay:1.61s}.d8{animation-delay:1.84s}
 
-/* the battle at dusk */
-.battle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.battle__end{position:absolute;left:0;right:0;bottom:5vh;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .9s var(--ease),transform .9s var(--ease);pointer-events:none}
-.battle__end.on{opacity:1;transform:none;pointer-events:auto}
-.battle__end p{font:700 clamp(20px,2.4vw,30px) var(--display);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-.battle__end button{min-height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(236,232,246,.3);background:rgba(7,10,24,.4);font-size:13px;color:var(--soft);transition:border-color .2s,color .2s}
-.battle__end button:hover{border-color:var(--sakura);color:var(--ink)}
-@media (max-width:760px){.battle__end{bottom:3vh}}
+/* the living scene */
+.life{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.life__hint{position:absolute;right:var(--pad);bottom:2.4vh;z-index:3;max-width:22em;text-align:right;font-size:12px;color:rgba(236,232,246,.55);transition:opacity 1s}
+.life__hint.gone{opacity:0}
+@media (max-width:760px){.life__hint{left:var(--pad);right:var(--pad);text-align:center;margin:0 auto}}
 .rtable th:nth-child(4),.rtable td:nth-child(4){padding-left:22px}
 @media (max-width:700px){.rtable td:nth-child(4){padding-left:0}}
 

@@ -60,9 +60,9 @@
     <svg class="hills hills--far" data-depth=".12" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 170C120 120 240 96 380 130S640 92 760 118 1020 80 1160 112 1340 104 1440 128V220H0Z"/></svg>
     <svg class="hills hills--near" data-depth=".2" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 190C160 150 300 168 460 150S760 176 920 156 1220 170 1440 150V220H0Z"/></svg>
     <div class="water"><div class="reflect" data-depth=".25"></div><div class="ripples"></div></div>
-    <canvas class="battle" id="battle"></canvas>
   </div>
-  <div class="battle__end" id="battleEnd" aria-live="polite"><p>Noise loses. The signal stays.</p><button type="button" id="replay">Watch again</button></div>
+  <canvas class="life" id="life" aria-hidden="true"></canvas>
+  <p class="life__hint" id="lifeHint">There is more here. Tap the water, the sky, the tree or the man resting under it.</p>
 
   <div class="hero__inner">
     <div class="hero__type" id="heroType">
