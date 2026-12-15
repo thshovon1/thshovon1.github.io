@@ -19,3 +19,20 @@ jobs:
           persist-credentials: false
       - name: Verify local files, navigation, scripts and research metadata
         run: node .github/check-site.mjs
+      - name: Install the Chrome test driver
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --no-package-lock playwright-core@1.57.0
+      - name: Test the site in Chrome
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:4173/ -o /dev/null
+          node .github/check-browser.mjs
+      - name: Save review screenshots
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: portfolio-previews
+          path: screenshots/*.png
+          retention-days: 7
+          if-no-files-found: warn

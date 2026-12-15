@@ -28,9 +28,21 @@ These guidelines apply to this repository. Follow the owner's current request an
 
 1. Inspect the current branch, diff and affected files. Preserve unrelated work. Use a focused fix and add a regression check when practical.
 2. Run `node .github/check-site.mjs` with Node.js 20 or newer from the repository root. It checks local references, section targets, CV links, paper filters, metadata and script syntax. Independently verify new external destinations.
-3. For visual or interaction changes, check the affected paths on a narrow phone, tablet and desktop. Include the 700, 900 and 940 px layout transitions where relevant. Check zoom, clipping, text overlap, keyboard focus and console errors.
-4. Exercise the features touched. For navigation, test Tab, Escape and deep links. For research, switch FLAIR off and on and try each publication filter. For graphics, test pause, reduced motion and the static fallback.
-5. Explain what changed, what was tested and any unverified behavior. Keep screenshots of visual changes with the review when available.
+3. The GitHub Actions workflow runs Chrome with reduced motion at four sizes and exercises the main controls. Open the pull request run's `portfolio-previews` artifact within seven days to inspect the images. Review the composition yourself. Width checks alone cannot catch text obscured by a background.
+4. For visual or interaction changes, check the affected paths on a narrow phone, tablet and desktop. Include the 700, 900 and 940 px layout transitions where relevant. Check zoom, clipping, text overlap, keyboard focus and console errors.
+5. Exercise the features touched. For navigation, test Tab, Escape and deep links. For research, switch FLAIR off and on and try each publication filter. For graphics, test pause, reduced motion and the static fallback.
+6. Explain what changed, what was tested and any unverified behavior. Keep screenshots of visual changes with the review when available.
+
+### Reproduce the browser check
+
+Use a clean checkout with Chrome, Node.js and Python 3. From the root, run the following commands. The package is for tests only.
+
+```sh
+npm install --ignore-scripts --no-audit --no-fund --no-save --no-package-lock playwright-core@1.57.0
+python3 -m http.server 4173 --bind 127.0.0.1
+```
+
+In another terminal at the root, run `node .github/check-browser.mjs`. Keep `node_modules/` and `screenshots/` out of commits.
 
 ## Release
 
