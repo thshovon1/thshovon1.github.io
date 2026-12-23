@@ -1,7 +1,8 @@
 // Offline checks for this single-page site. Run with Node.js 20 or later.
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -17,12 +18,18 @@ assert.equal(matches(/<(h1)\b/gi).length, 1, 'Expected a single page heading');
 for (const names of matches(/\saria-(?:controls|labelledby|describedby)=["']([^"']+)["']/g)) {
   for (const id of names.split(/\s+/)) assert(ids.includes(id), 'Missing accessibility target #' + id);
 }
+for (const id of ['model', 'missing', 'results', 'papers', 'work', 'about', 'contact']) {
+  assert(ids.includes(id), 'Links from papers and profiles rely on #' + id);
+}
 
+const manifest = JSON.parse(read('site.webmanifest'));
 const references = [
   ...matches(/\s(?:src|href)=["']([^"']+)["']/g),
+  ...matches(/\s(?:src|href)=["']([^"']+)["']/g, read('404.html')),
   ...matches(/url\(\s*["']?([^"')\s]+)/g, css),
   ...matches(/<loc>([^<]+)<\/loc>/g, read('sitemap.xml')),
   ...matches(/<meta property="og:image" content="([^"]+)"/g),
+  ...manifest.icons.map((icon) => icon.src),
 ];
 const assets = new Set();
 for (const ref of references) {
@@ -35,26 +42,54 @@ for (const ref of references) {
   const path = decodeURIComponent(relative.split(/[?#]/)[0]).replace(/^\.?\//, '');
   if (path) assets.add(path);
 }
-assert(html.includes('rel="canonical" href="' + origin + '"'), 'Check canonical URL');
-const schema = matches(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).flatMap((json) => JSON.parse(json));
-assert(schema.some((item) => item['@type'] === 'ProfilePage' && item.url === origin), 'Check profile schema');
-
-const papers = matches(/<article\b[^>]*\bdata-status="([^"]+)"/g);
-const filters = matches(/<button\b[^>]*\bdata-filter="([^"]+)"/g);
-assert(papers.length > 0 && filters.includes('all'), 'Missing papers or All filter');
-assert.equal(matches(/<article class="card"/g).length, papers.length, 'A paper is missing its status');
-for (const status of papers) {
-  assert(status !== 'all' && filters.includes(status), 'Unfilterable paper status ' + status);
-}
-assert(/synthetic/i.test(html.split('class="comparison"')[1]?.split('</section>')[0] || ''),
-  'Label the synthetic MRI comparison');
-const cv = matches(/<a\b(?=[^>]*href="([^"]+)")[^>]*>\s*(?:View |Download )?CV\b/gi);
-assert(cv.length >= 2 && new Set(cv).size === 1, 'Keep CV links consistent');
 for (const path of assets) {
   const info = statSync(new URL(path, root));
   assert(info.isFile() && info.size > 0, 'Missing or empty file ' + path);
   if (path.endsWith('.js')) execFileSync(process.execPath, ['--check', path], { cwd: root });
 }
-assert(statSync(new URL('.nojekyll', root)).isFile(), 'Missing GitHub Pages marker');
+for (const folder of ['assets/', 'assets/icons/', 'assets/fonts/', 'js/']) {
+  for (const entry of readdirSync(new URL(folder, root), { withFileTypes: true })) {
+    if (entry.isDirectory() || /LICENSE/.test(entry.name)) continue;
+    assert(assets.has(folder + entry.name), 'Unused file ' + folder + entry.name);
+  }
+}
+
+// The inline theme script only runs if its hash is in the content security policy.
+for (const page of [html, read('404.html')]) {
+  const hash = createHash('sha256').update(matches(/<script>([\s\S]*?)<\/script>/g, page)[0]).digest('base64');
+  assert(page.includes(`'sha256-${hash}'`), 'Update the theme script hash to sha256-' + hash);
+}
+
+// Every colour token needs a value in both themes.
+const tokens = (block) => new Set(matches(/(--(?:scene|mask|mark|bg|surface|ink|muted|line|coral|teal|amber|on|glow)[\w-]*):/g, block));
+const [light, dark] = [/:root\{([\s\S]*?)\n\}/, /\.theme-dark\{([\s\S]*?)\n\}/].map((rule) => tokens(css.match(rule)[1]));
+assert.deepEqual([...light].filter((token) => !dark.has(token)), [], 'Colour missing from the dark theme');
+
+assert(html.includes('rel="canonical" href="' + origin + '"'), 'Check canonical URL');
+const schema = matches(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).flatMap((json) => JSON.parse(json)['@graph']);
+assert(schema.some((item) => item['@type'] === 'ProfilePage' && item.url === origin), 'Check profile schema');
+
+// The owner goes by one name on the page. The full name belongs only in the structured data.
+const visible = html.replace(/<script[\s\S]*?<\/script>/g, '');
+assert(!/tanvir|hassan/i.test(visible), 'Use only the name Shovon in visible text and metadata');
+
+const papers = matches(/<article\b[^>]*\bdata-status="([^"]+)"/g);
+const filters = matches(/<button\b[^>]*\bdata-filter="([^"]+)"/g);
+assert(papers.length > 0 && filters.includes('all'), 'Missing papers or All filter');
+assert.equal(matches(/<article class="card (paper)"/g).length, papers.length, 'A paper is missing its status');
+for (const status of papers) {
+  assert(status !== 'all' && filters.includes(status), 'Unfilterable paper status ' + status);
+}
+const count = (status) => papers.filter((item) => item === status).length;
+assert(html.includes(`${count('published')} published<span>${count('accepted')} accepted, ${count('review')} under review`),
+  'The paper counts under the hero do not match the list');
+const articles = schema.filter((item) => item['@type'] === 'ScholarlyArticle');
+for (const doi of matches(/href="https:\/\/doi\.org\/([^"]+)"/g)) {
+  assert(articles.some((item) => item.identifier?.value === doi), 'Structured data is missing DOI ' + doi);
+}
+
+const cv = matches(/<a\b(?=[^>]*href="([^"]+)")[^>]*>\s*(?:View |Download )?CV\b/gi);
+assert(cv.length >= 2 && new Set(cv).size === 1, 'Keep CV links consistent');
 assert.equal(readFileSync(new URL(cv[0], root)).subarray(0, 5).toString(), '%PDF-', 'Invalid CV header');
-console.log('Verified', assets.size, 'local files,', papers.length, 'papers, section links and metadata.');
+assert(statSync(new URL('.nojekyll', root)).isFile(), 'Missing GitHub Pages marker');
+console.log('Verified', assets.size, 'local files,', papers.length, 'papers, section links, themes and metadata.');
