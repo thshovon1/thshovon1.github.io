@@ -54,10 +54,12 @@
     $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
     document.dispatchEvent(new Event('themechange'));
   }
+  let chosen = root.dataset.theme !== systemTheme();
   function remember(theme) {
+    chosen = theme !== systemTheme();
     try {
-      if (theme === systemTheme()) localStorage.removeItem('theme');
-      else localStorage.setItem('theme', theme);
+      if (chosen) localStorage.setItem('theme', theme);
+      else localStorage.removeItem('theme');
     } catch {
       /* Storage is blocked. The choice still holds for this visit. */
     }
@@ -70,7 +72,7 @@
       document.startViewTransition(() => applyTheme(theme));
     } else applyTheme(theme);
   });
-  system.addEventListener('change', () => applyTheme(systemTheme()));
+  system.addEventListener('change', () => chosen || applyTheme(systemTheme()));
   applyTheme(root.dataset.theme);
 
   /* Paper filters */
