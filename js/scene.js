@@ -98,7 +98,8 @@
   function paintSky(canvas, view, color) {
     const { width, height, sun, unit } = view;
     const context = prepare(canvas, width, height);
-    const reach = Math.max(width * 0.62, height * 0.7);
+    /* A tighter glow on phones keeps the links above the sun readable. */
+    const reach = width < 720 ? height * 0.46 : Math.max(width * 0.62, height * 0.7);
     const glow = context.createRadialGradient(sun.x, sun.y, sun.r * 0.5, sun.x, sun.y, reach);
     glow.addColorStop(0, rgba(color.skyNear, 1));
     glow.addColorStop(0.24, rgba(color.skyMid, 0.92));
@@ -366,7 +367,9 @@
     const key = [hero.clientWidth, hero.clientHeight, document.documentElement.dataset.theme].join();
     if (key === painted) return;
     painted = key;
-    point = null;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    point = target = null;
     paintHero();
     if (nightCanvas?.dataset.ready) paintNight();
   }

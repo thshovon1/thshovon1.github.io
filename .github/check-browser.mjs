@@ -67,6 +67,20 @@ async function themes() {
   await page.close();
 }
 
+/* The patch follows the mouse, and a repaint midway must not break or strand it. */
+async function patch() {
+  const page = await open({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+  await page.locator('.hero.is-painted').waitFor();
+  const position = () => page.locator('.patch').evaluate((element) => element.style.transform);
+  const home = await position();
+  await page.mouse.move(1100, 200, { steps: 4 });
+  await page.waitForFunction((start) => document.querySelector('.patch').style.transform !== start, home);
+  await page.locator('#theme').evaluate((button) => button.click());
+  await page.mouse.move(300, 300, { steps: 4 });
+  await page.waitForFunction((start) => document.querySelector('.patch').style.transform === start, home);
+  await page.close();
+}
+
 async function story(width, height) {
   const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
   for (const number of [1, 2, 3, 4, 5, 2]) {
@@ -117,7 +131,7 @@ try {
   await Promise.all([
     layout(320, 568, 'light'), layout(375, 812, 'dark'), layout(768, 1024, 'light'),
     layout(1280, 800, 'dark'), layout(1920, 1080, 'light'), layout(3840, 2160, 'light'),
-    menu(), themes(), story(390, 844), story(1280, 800), papersAndContact(), withoutScripts(),
+    menu(), themes(), patch(), story(390, 844), story(1280, 800), papersAndContact(), withoutScripts(),
   ]);
   assert.deepEqual(errors, [], 'Browser errors: ' + errors.join(', '));
   console.log('Chrome checks passed for layout, themes, reduced motion, menu, story, papers, CV and no-JavaScript.');
