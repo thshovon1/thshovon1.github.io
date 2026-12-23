@@ -437,6 +437,9 @@ img,svg,canvas{display:block}
 .footer{background:var(--bg);color:var(--muted);font-size:var(--text-1);padding-block:var(--s3)}
 .footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s1) var(--s3)}
 
+/* Terms that must not split at their hyphen */
+.whole{white-space:nowrap}
+
 /* Not found page */
 .lost{display:grid;justify-items:start;align-content:center;gap:var(--s3);min-height:100svh}
 .lost .brand{text-decoration:none}

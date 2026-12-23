@@ -137,7 +137,7 @@
 
       <article class="step" id="missing" data-step="2">
         <h3>What if one scan is missing?</h3>
-        <p>Brain MRI combines several sequences, and a model trained on all of them can fail when one is absent. I trained a standard U-Net on 1,251 BraTS 2023 scans, then tested it on patients from centers it had never seen.</p>
+        <p>Brain MRI combines several sequences, and a model trained on all of them can fail when one is absent. I trained a standard <span class="whole">U-Net</span> on 1,251 BraTS 2023 scans, then tested it on patients from centers it had never seen.</p>
         <dl class="figures">
           <div><dt>Without the FLAIR sequence</dt><dd><b>47 of 95</b> BraTS-Africa patients had a tumor that the network missed completely</dd></div>
         </dl>
@@ -145,7 +145,7 @@
 
       <article class="step" data-step="3">
         <h3>Train with gaps, and the gaps hurt less</h3>
-        <p>I trained an otherwise identical U-Net while randomly hiding sequences, a technique called modality dropout. With one sequence missing, it did better at both unseen centers, without any tuning.</p>
+        <p>I trained an otherwise identical <span class="whole">U-Net</span> while randomly hiding sequences, a technique called modality dropout. With one sequence missing, it did better at both unseen centers, without any tuning.</p>
         <dl class="figures">
           <div><dt>BraTS-Africa, 95 patients</dt><dd><b>+0.278</b> Dice, 95% CI 0.261 to 0.294</dd></div>
           <div><dt>RHUH-GBM, 40 patients</dt><dd><b>+0.180</b> Dice, 95% CI 0.163 to 0.197</dd></div>
@@ -190,7 +190,7 @@
       <p class="status status--review">Minor revision submitted</p>
       <h3>Decoder-free 2.5D brain tumor segmentation: Balanced sampling and a hybrid loss eliminate post-processing on BraTS 2021</h3>
       <p class="paper__authors"><strong>Shovon</strong>, Shufian, Sheikh, Alam, Sayem</p>
-      <p class="paper__venue">International Journal of Biomedical Imaging (Wiley), December 2026. First and corresponding author.</p>
+      <p class="paper__venue">International Journal of Biomedical Imaging (Wiley), revision submitted December 2026. First and corresponding author.</p>
       <p class="paper__links"><a href="https://github.com/thshovon1/2.5D-BrainTumor-Segmentation" aria-label="Code for decoder-free 2.5D brain tumor segmentation">Code</a></p>
     </article>
     <article class="card paper" data-status="review">
