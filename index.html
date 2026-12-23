@@ -95,7 +95,7 @@
   </dl>
 </section>
 
-<section class="research" aria-labelledby="researchTitle">
+<section class="research" id="model" aria-labelledby="researchTitle">
   <div class="container section-head">
     <h2 id="researchTitle">Segmentation that stays accurate when conditions change</h2>
     <p>Three studies from 2026, each as first and corresponding author. The scores, Dice and mIoU, measure how closely a predicted region matches the reference outline. Higher is closer.</p>
@@ -122,8 +122,8 @@
       <p class="stage__caption"><span data-for="1">1 dot is about 10,000 parameters</span><span data-for="2">1 dot is 1 BraTS-Africa patient, tested without FLAIR</span><span data-for="3">Gain in whole-tumor Dice with one sequence missing. Bars show the 95% CI</span><span data-for="4"><b><i class="key key--crop"></i>Maize</b><b><i class="key key--weed"></i>Weeds</b><em>Illustration, not data</em></span><span data-for="5"><b><i class="key key--crop"></i>Maize</b><b><i class="key key--a"></i><i class="key key--b"></i><i class="key key--c"></i><i class="key key--d"></i>Weed species</b><em>Illustration, not data</em></span></p>
     </div>
 
-    <div class="steps">
-      <article class="step is-active" id="model" data-step="1">
+    <div>
+      <article class="step" data-step="1">
         <h3>How small can a tumor network be?</h3>
         <p>I left out the decoder, the part of a segmentation network that usually rebuilds fine detail. The remaining 2.5D network has 0.93M parameters and needs no post-processing on BraTS 2021.</p>
         <dl class="figures">
