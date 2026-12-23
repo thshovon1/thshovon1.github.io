@@ -12,6 +12,7 @@
   const stage = document.querySelector('#stage');
   const plot = document.querySelector('#plot');
   const caption = stage.querySelector('.stage__caption');
+  const labels = Object.fromEntries([...stage.querySelectorAll('.stage__tag')].map((label) => [label.dataset.anchor, label]));
   const dots = Array.from({ length: COUNT }, (_, i) => {
     const dot = document.createElement('i');
     dot.style.setProperty('--wait', `${Math.round((i % 31) * 9)}ms`);
@@ -21,12 +22,24 @@
 
   let step = 1;
   let box;
+  let plans; // Every step worked out in advance, so scrolling only writes styles.
 
   function measure() {
     const width = stage.clientWidth;
     const height = stage.clientHeight - caption.offsetHeight - 24;
     const pitch = Math.min((width - 40) / 15.5, (height - 56) / 13);
-    box = { width, height, pitch, dot: Math.round(pitch * 0.62) };
+    const origin = plot.getBoundingClientRect();
+    box = {
+      width,
+      height,
+      pitch,
+      dot: Math.round(pitch * 0.62),
+      widths: Object.fromEntries(Object.entries(labels).map(([name, label]) => [name, label.offsetWidth])),
+      points: [...stage.querySelectorAll('.forest__point')].map((point) => {
+        const place = point.getBoundingClientRect();
+        return [place.left - origin.left, place.top - origin.top];
+      }),
+    };
     stage.style.setProperty('--dot', box.dot + 'px');
   }
 
@@ -37,10 +50,9 @@
   }
   /* Set a label just above a dot. Returns where the label ends. */
   function tag(name, [x, y], after = 0) {
-    const label = stage.querySelector(`[data-anchor="${name}"]`);
     const left = Math.max(x - box.dot / 2, after);
-    label.style.transform = `translate(${left}px, calc(${y - box.dot / 2 - 8}px - 100%))`;
-    return left + label.offsetWidth;
+    labels[name].style.transform = `translate(${left}px, calc(${y - box.dot / 2 - 8}px - 100%))`;
+    return left + box.widths[name];
   }
   const centred = (columns) => (box.width - (columns - 1) * box.pitch) / 2;
 
@@ -73,11 +85,7 @@
     },
     /* Each cohort gathers into its own point estimate, and one dot stays to mark it. */
     3() {
-      const origin = plot.getBoundingClientRect();
-      const [africa, rhuh] = [...stage.querySelectorAll('.forest__point')].map((point) => {
-        const place = point.getBoundingClientRect();
-        return [place.left - origin.left, place.top - origin.top];
-      });
+      const [africa, rhuh] = box.points;
       return (i) => {
         const first = i < PATIENTS;
         return { at: first ? africa : rhuh, scale: 14 / box.dot, gone: i !== 0 && i !== PATIENTS };
@@ -112,13 +120,24 @@
     };
   }
 
-  function arrange() {
-    const place = layouts[step]();
-    dots.forEach((dot, i) => {
+  function plan(number) {
+    const place = layouts[number]();
+    return dots.map((_, i) => {
       const { at, look = '', scale = 1, gone = false } = place(i);
-      dot.className = ['dot', ...look.split(' ').filter(Boolean).map((name) => 'dot--' + name)].join(' ');
-      dot.style.opacity = gone ? 0 : 1;
-      dot.style.transform = `translate(${at[0] - box.dot / 2}px, ${at[1] - box.dot / 2}px) scale(${scale})`;
+      return {
+        className: ['dot', ...look.split(' ').filter(Boolean).map((name) => 'dot--' + name)].join(' '),
+        opacity: gone ? '0' : '1',
+        transform: `translate(${(at[0] - box.dot / 2).toFixed(1)}px, ${(at[1] - box.dot / 2).toFixed(1)}px) scale(${scale.toFixed(3)})`,
+      };
+    });
+  }
+
+  function arrange() {
+    plans[step].forEach(({ className, opacity, transform }, i) => {
+      const dot = dots[i];
+      if (dot.className !== className) dot.className = className;
+      if (dot.style.opacity !== opacity) dot.style.opacity = opacity;
+      dot.style.transform = transform;
     });
     stage.dataset.step = step;
   }
@@ -127,7 +146,7 @@
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || Number(target.dataset.step) === step) continue;
       step = Number(target.dataset.step);
-      if (box) arrange();
+      if (plans) arrange();
     }
   }, { rootMargin: '-62% 0px -37% 0px' });
   for (const item of document.querySelectorAll('.step')) watcher.observe(item);
@@ -135,6 +154,7 @@
   new ResizeObserver(() => {
     if (!stage.clientWidth) return;
     measure();
+    plans = Object.fromEntries(Object.keys(layouts).map((number) => [number, plan(number)]));
     arrange();
   }).observe(stage);
 }
