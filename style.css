@@ -250,8 +250,9 @@ img,svg,canvas{display:block}
 .patch__mask{image-rendering:pixelated}
 .patch__label{position:absolute;top:calc(100% + .5rem);left:-2px;padding:0 var(--s1);border-radius:var(--r1);background:#17163a;color:#fff;font-size:var(--text-1);font-weight:500;line-height:1.5rem}
 
+@media(max-width:60rem){.patch{width:7rem;height:7rem}}
 @media(max-width:45rem){
-  .hero{min-height:max(44rem,100svh)}
+  .hero{min-height:max(44rem,100svh);padding-bottom:17rem}
   .hero__text{padding-top:calc(var(--nav) + var(--s3))}
   .hero__lede{font-size:var(--text-2)}
   .hero__actions{margin-top:var(--s3);gap:var(--s1)}
@@ -436,6 +437,12 @@ img,svg,canvas{display:block}
 .contact .button--primary:hover{background:var(--coral-strong);border-color:var(--coral-strong)}
 .footer{background:var(--bg);color:var(--muted);font-size:var(--text-1);padding-block:var(--s3)}
 .footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s1) var(--s3)}
+
+/* Not found page */
+.lost{display:grid;justify-items:start;align-content:center;gap:var(--s3);min-height:100svh}
+.lost .brand{text-decoration:none}
+.lost h1{font-size:var(--text-7);line-height:1.05;letter-spacing:-.035em}
+.lost p{max-width:34em;color:var(--muted)}
 
 /* 12 Motion and print ----------------------------------------------------- */
 @media(prefers-reduced-motion:no-preference){

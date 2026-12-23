@@ -59,7 +59,7 @@
     }
     const horizon = tall ? height * 0.885 : Math.max(height * 0.775, textBottom + 32);
     const room = tall ? height - textBottom : height;
-    const r = tall ? Math.min(width * 0.17, room * 0.17) : Math.min(width * 0.085, height * 0.145);
+    const r = tall ? Math.min(width * 0.17, room * 0.17) : Math.min(Math.max(width * 0.085, 92), height * 0.145);
     return {
       width, height, horizon, unit: tall ? 0.62 : Math.max(0.8, width / 1440),
       sun: { x: width * (tall ? 0.56 : 0.7), y: horizon - (tall ? room * 0.36 : height * 0.265), r },
@@ -352,7 +352,9 @@
   function aim(event) {
     if (!view || reduced.matches || !mouse.matches) return;
     const bounds = hero.getBoundingClientRect();
-    target = event ? [event.clientX - bounds.left, event.clientY - bounds.top] : null;
+    /* Over the text the patch goes home, so it never sits behind words. */
+    const reading = !event || event.target.closest('.hero__text');
+    target = reading ? null : [event.clientX - bounds.left, event.clientY - bounds.top];
     point ||= [...home];
     if (!frame) frame = requestAnimationFrame(follow);
   }
